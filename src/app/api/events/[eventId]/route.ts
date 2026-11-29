@@ -1,0 +1,144 @@
+import { after, NextResponse } from "next/server";
+import { z } from "zod";
+import { dispatchBulkEventNotice } from "@/lib/server/email/dispatch";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { updateEventSchema } from "@/lib/validation/schemas";
+
+const eventIdParamSchema = z.string().uuid();
+
+export async function PATCH(
+  request: Request,
+  context: { params: Promise<{ eventId: string }> },
+) {
+  const { eventId: rawEventId } = await context.params;
+  const eventIdParsed = eventIdParamSchema.safeParse(rawEventId);
+  if (!eventIdParsed.success) {
+    return NextResponse.json({ error: "Invalid event ID" }, { status: 400 });
+  }
+  const eventId = eventIdParsed.data;
+
+  const supabase = await createServerSupabaseClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
+
+  const parsed = updateEventSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: "Validation failed", details: parsed.error.flatten() },
+      { status: 400 },
+    );
+  }
+
+  const { data: existing, error: existingErr } = await supabase
+    .from("events")
+    .select("*")
+    .eq("id", eventId)
+    .eq("host_id", user.id)
+    .maybeSingle();
+
+  if (existingErr || !existing) {
+    return NextResponse.json({ error: "Event not found" }, { status: 404 });
+  }
+
+  const input = parsed.data;
+  const nextStartsAt = input.startsAt ?? existing.starts_at;
+  const nextEndsAt = input.endsAt ?? existing.ends_at;
+  if (new Date(nextEndsAt).getTime() <= new Date(nextStartsAt).getTime()) {
+    return NextResponse.json(
+      { error: "Event end time must be after start time" },
+      { status: 400 },
+    );
+  }
+
+  const scheduleOrVenueChanged =
+    (input.startsAt !== undefined && input.startsAt !== existing.starts_at) ||
+    (input.endsAt !== undefined && input.endsAt !== existing.ends_at) ||
+    (input.venueName !== undefined && input.venueName !== existing.venue_name);
+
+  const { data: updated, error: updateErr } = await supabase
+    .from("events")
+    .update({
+      ...(input.title !== undefined ? { title: input.title } : {}),
+      ...(input.description !== undefined ? { description: input.description } : {}),
+      ...(input.visibility !== undefined ? { visibility: input.visibility } : {}),
+      ...(input.requiresApproval !== undefined
+        ? { requires_approval: input.requiresApproval }
+        : {}),
+      ...(input.maxCapacity !== undefined ? { max_capacity: input.maxCapacity } : {}),
+      ...(input.venueName !== undefined ? { venue_name: input.venueName } : {}),
+      ...(input.venueAddress !== undefined ? { venue_address: input.venueAddress } : {}),
+      ...(input.venueLat !== undefined ? { venue_lat: input.venueLat } : {}),
+      ...(input.venueLng !== undefined ? { venue_lng: input.venueLng } : {}),
+      ...(input.timezone !== undefined ? { timezone: input.timezone } : {}),
+      ...(input.startsAt !== undefined ? { starts_at: input.startsAt } : {}),
+      ...(input.endsAt !== undefined ? { ends_at: input.endsAt } : {}),
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", eventId)
+    .eq("host_id", user.id)
+    .select()
+    .single();
+
+  if (updateErr || !updated) {
+    return NextResponse.json(
+      { error: updateErr?.message ?? "Failed to update event" },
+      { status: 400 },
+    );
+  }
+
+  if (input.tiers) {
+    for (let i = 0; i < input.tiers.length; i++) {
+      const tier = input.tiers[i]!;
+      if (tier.id) {
+        await supabase
+          .from("ticket_tiers")
+          .update({
+            name: tier.name,
+            description: tier.description,
+            max_capacity: tier.maxCapacity,
+            sort_order: i,
+          })
+          .eq("id", tier.id)
+          .eq("event_id", eventId);
+      } else {
+        await supabase.from("ticket_tiers").insert({
+          event_id: eventId,
+          name: tier.name,
+          description: tier.description,
+          price_centavos: 0,
+          max_capacity: tier.maxCapacity,
+          sort_order: i,
+          is_active: true,
+        });
+      }
+    }
+  }
+
+  const { data: tiers } = await supabase
+    .from("ticket_tiers")
+    .select("*")
+    .eq("event_id", eventId)
+    .order("sort_order", { ascending: true });
+
+  if (
+    scheduleOrVenueChanged &&
+    (updated.status === "PUBLISHED" || updated.status === "REGISTRATION_CLOSED")
+  ) {
+    after(async () => {
+      await dispatchBulkEventNotice(eventId, "RESCHEDULED");
+    });
+  }
+
+  return NextResponse.json({ event: updated, tiers: tiers ?? [] }, { status: 200 });
+}
