@@ -31,15 +31,25 @@ describe("Phase 1 Postgres Concurrency, TTL Expiry, and RLS Isolation", () => {
   let admin: SupabaseClient;
   let anon: SupabaseClient;
 
-  beforeAll(() => {
+  beforeAll(async () => {
     creds = getLocalSupabaseCredentials();
+    for (let attempt = 0; attempt < 5; attempt++) {
+      try {
+        const res = await fetch(`${creds.apiUrl}/auth/v1/health`, {
+          signal: AbortSignal.timeout(3000),
+        });
+        if (res.ok) break;
+      } catch {
+        // Retry if Windows Docker Desktop WSL2 port forwarder stalls on first SYN
+      }
+    }
     admin = createClient(creds.apiUrl, creds.serviceRoleKey, {
       auth: { autoRefreshToken: false, persistSession: false },
     });
     anon = createClient(creds.apiUrl, creds.anonKey, {
       auth: { autoRefreshToken: false, persistSession: false },
     });
-  });
+  }, 30_000);
 
   async function createTestHost(email: string, password: string, fullName: string) {
     const { data, error } = await admin.auth.admin.createUser({
