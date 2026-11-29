@@ -1,0 +1,10 @@
+title = "EnRow Gitleaks Configuration"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Allow literal password-hashing algorithm name in documentation"
+regexes = [
+  '''Argon2/bcrypt'''
+]

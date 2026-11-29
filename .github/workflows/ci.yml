@@ -43,7 +43,7 @@ jobs:
           docker run --rm \
             -v "${{ github.workspace }}:/repo:ro" \
             zricethezav/gitleaks:latest \
-            detect --source="/repo" --verbose --redact
+            detect --source="/repo" --config="/repo/.gitleaks.toml" --verbose --redact
 
   app-quality-gates:
     name: App Quality Gates (Test, Typecheck, Lint, Build)
