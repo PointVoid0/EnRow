@@ -110,7 +110,16 @@ export function EventEditorForm({ initialEvent }: { initialEvent?: EditableEvent
         },
       );
 
-      const json = (await res.json()) as { event?: { id: string }; error?: string };
+      const json = (await res.json()) as {
+        event?: { id: string };
+        tiers?: Array<{
+          id: string;
+          name: string;
+          description: string | null;
+          max_capacity: number | null;
+        }>;
+        error?: string;
+      };
       if (!res.ok || !json.event) {
         setToast({ msg: json.error ?? "Unable to save event", tone: "error" });
         return;
@@ -120,6 +129,16 @@ export function EventEditorForm({ initialEvent }: { initialEvent?: EditableEvent
         router.push(`/dashboard/events/${json.event.id}`);
         router.refresh();
       } else {
+        if (json.tiers) {
+          setTiers(
+            json.tiers.map((t) => ({
+              id: t.id,
+              name: t.name,
+              description: t.description ?? "",
+              maxCapacity: t.max_capacity === null ? "" : String(t.max_capacity),
+            })),
+          );
+        }
         setToast({ msg: "Event saved.", tone: "success" });
         router.refresh();
       }

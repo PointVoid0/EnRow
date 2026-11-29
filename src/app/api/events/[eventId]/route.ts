@@ -6,6 +6,15 @@ import { updateEventSchema } from "@/lib/validation/schemas";
 
 const eventIdParamSchema = z.string().uuid();
 
+function sameMinute(a: string, b: string): boolean {
+  const ta = new Date(a).getTime();
+  const tb = new Date(b).getTime();
+  if (!Number.isFinite(ta) || !Number.isFinite(tb)) {
+    return a === b;
+  }
+  return Math.floor(ta / 60_000) === Math.floor(tb / 60_000);
+}
+
 export async function PATCH(
   request: Request,
   context: { params: Promise<{ eventId: string }> },
@@ -62,9 +71,10 @@ export async function PATCH(
   }
 
   const scheduleOrVenueChanged =
-    (input.startsAt !== undefined && input.startsAt !== existing.starts_at) ||
-    (input.endsAt !== undefined && input.endsAt !== existing.ends_at) ||
-    (input.venueName !== undefined && input.venueName !== existing.venue_name);
+    (input.startsAt !== undefined && !sameMinute(input.startsAt, existing.starts_at)) ||
+    (input.endsAt !== undefined && !sameMinute(input.endsAt, existing.ends_at)) ||
+    (input.venueName !== undefined &&
+      input.venueName.trim() !== existing.venue_name.trim());
 
   const { data: updated, error: updateErr } = await supabase
     .from("events")
@@ -101,7 +111,7 @@ export async function PATCH(
     for (let i = 0; i < input.tiers.length; i++) {
       const tier = input.tiers[i]!;
       if (tier.id) {
-        await supabase
+        const { error: tierUpdateErr } = await supabase
           .from("ticket_tiers")
           .update({
             name: tier.name,
@@ -111,8 +121,15 @@ export async function PATCH(
           })
           .eq("id", tier.id)
           .eq("event_id", eventId);
+
+        if (tierUpdateErr) {
+          return NextResponse.json(
+            { error: tierUpdateErr.message },
+            { status: 400 },
+          );
+        }
       } else {
-        await supabase.from("ticket_tiers").insert({
+        const { error: tierInsertErr } = await supabase.from("ticket_tiers").insert({
           event_id: eventId,
           name: tier.name,
           description: tier.description,
@@ -121,6 +138,13 @@ export async function PATCH(
           sort_order: i,
           is_active: true,
         });
+
+        if (tierInsertErr) {
+          return NextResponse.json(
+            { error: tierInsertErr.message },
+            { status: 400 },
+          );
+        }
       }
     }
   }

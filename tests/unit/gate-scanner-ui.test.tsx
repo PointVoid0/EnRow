@@ -8,12 +8,12 @@ const { scannerStartMock, scannerStopMock, playAudioMock } = vi.hoisted(() => ({
 }));
 
 vi.mock("html5-qrcode", () => ({
-  Html5Qrcode: vi.fn().mockImplementation(() => ({
-    start: scannerStartMock,
-    stop: scannerStopMock,
-    clear: vi.fn(),
-    isScanning: false,
-  })),
+  Html5Qrcode: class {
+    isScanning = false;
+    start = scannerStartMock;
+    stop = scannerStopMock;
+    clear = vi.fn();
+  },
 }));
 
 vi.mock("@/components/scanner/AudioFeedback", () => ({
@@ -27,6 +27,8 @@ describe("Mobile Gate Scanner UI (3-State, Debounce & Code Fallback)", () => {
 
   beforeEach(() => {
     vi.restoreAllMocks();
+    scannerStartMock.mockReset().mockResolvedValue(undefined);
+    scannerStopMock.mockReset().mockResolvedValue(undefined);
     playAudioMock.mockClear();
   });
 
@@ -175,5 +177,31 @@ describe("Mobile Gate Scanner UI (3-State, Debounce & Code Fallback)", () => {
       expect(screen.getByText(/valid — checked in/i)).toBeInTheDocument();
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not throw DOM removeChild when Html5Qrcode.start clears #enrow-qr-reader before state flips", async () => {
+    scannerStartMock.mockImplementationOnce(async () => {
+      const container = document.getElementById("enrow-qr-reader");
+      if (container) {
+        container.innerHTML = '<video id="mock-qr-video"></video>';
+      }
+    });
+
+    render(
+      <GateScannerClient
+        eventId={eventId}
+        eventTitle="Metro Campus Tech Summit 2026"
+        initialCheckedIn={0}
+        totalIssued={10}
+        actorLabel="Gate 1 - Maria"
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /start camera/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /pause camera/i })).toBeInTheDocument();
+    });
+    expect(document.getElementById("mock-qr-video")).toBeInTheDocument();
   });
 });

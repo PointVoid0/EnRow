@@ -50,6 +50,16 @@ vi.mock("@/lib/supabase/server", () => ({
       if (table === "ticket_tiers") {
         return {
           insert: () => ({ select: mockTiersTable.insertSelect }),
+          update: () => ({
+            eq: () => ({
+              eq: vi.fn().mockResolvedValue({ error: null }),
+            }),
+          }),
+          select: () => ({
+            eq: () => ({
+              order: vi.fn().mockResolvedValue({ data: [], error: null }),
+            }),
+          }),
         };
       }
       return {};
@@ -58,6 +68,7 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 
 import { POST as createEventPost } from "@/app/api/events/route";
+import { PATCH as patchEvent } from "@/app/api/events/[eventId]/route";
 import { POST as transitionEventPost } from "@/app/api/events/[eventId]/transition/route";
 
 describe("Event Management & Lifecycle APIs", () => {
@@ -141,5 +152,87 @@ describe("Event Management & Lifecycle APIs", () => {
     );
     expect(pubRes.status).toBe(200);
     expect(dispatchBulkMock).toHaveBeenCalledWith(eventId, "CANCELLED");
+  });
+
+  it("suppresses false RESCHEDULED notices when timestamp seconds/offset formatting differs within the same minute", async () => {
+    const eventId = "22222222-2222-4222-8222-222222222222";
+    const hostId = "11111111-1111-4111-8111-111111111111";
+    mockUser.mockResolvedValue({ data: { user: { id: hostId } } });
+
+    mockEventsTable.selectSingle.mockResolvedValueOnce({
+      data: {
+        id: eventId,
+        host_id: hostId,
+        status: "PUBLISHED",
+        venue_name: "Bulwagang Rizal Hall",
+        starts_at: "2027-01-15T01:00:12.456+00:00",
+        ends_at: "2027-01-15T04:00:45.789+00:00",
+      },
+      error: null,
+    });
+    mockEventsTable.updateSingle.mockResolvedValueOnce({
+      data: {
+        id: eventId,
+        host_id: hostId,
+        status: "PUBLISHED",
+        venue_name: "Bulwagang Rizal Hall",
+        starts_at: "2027-01-15T01:00:00.000Z",
+        ends_at: "2027-01-15T04:00:00.000Z",
+      },
+      error: null,
+    });
+
+    const unchangedRes = await patchEvent(
+      new Request(`http://localhost:3000/api/events/${eventId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          venueName: " Bulwagang Rizal Hall ",
+          startsAt: "2027-01-15T01:00:00.000Z",
+          endsAt: "2027-01-15T04:00:00.000Z",
+        }),
+      }),
+      { params: Promise.resolve({ eventId }) },
+    );
+    expect(unchangedRes.status).toBe(200);
+    expect(dispatchBulkMock).not.toHaveBeenCalled();
+
+    // Actual shift >= 1 minute MUST trigger RESCHEDULED
+    mockEventsTable.selectSingle.mockResolvedValueOnce({
+      data: {
+        id: eventId,
+        host_id: hostId,
+        status: "PUBLISHED",
+        venue_name: "Bulwagang Rizal Hall",
+        starts_at: "2027-01-15T01:00:00.000Z",
+        ends_at: "2027-01-15T04:00:00.000Z",
+      },
+      error: null,
+    });
+    mockEventsTable.updateSingle.mockResolvedValueOnce({
+      data: {
+        id: eventId,
+        host_id: hostId,
+        status: "PUBLISHED",
+        venue_name: "Bulwagang Rizal Hall",
+        starts_at: "2027-01-15T02:00:00.000Z",
+        ends_at: "2027-01-15T04:00:00.000Z",
+      },
+      error: null,
+    });
+
+    const shiftedRes = await patchEvent(
+      new Request(`http://localhost:3000/api/events/${eventId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          startsAt: "2027-01-15T02:00:00.000Z",
+          endsAt: "2027-01-15T04:00:00.000Z",
+        }),
+      }),
+      { params: Promise.resolve({ eventId }) },
+    );
+    expect(shiftedRes.status).toBe(200);
+    expect(dispatchBulkMock).toHaveBeenCalledWith(eventId, "RESCHEDULED");
   });
 });

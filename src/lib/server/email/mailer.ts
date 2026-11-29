@@ -58,7 +58,8 @@ export async function sendEmail(
     attachments: message.attachments?.map((att) => ({
       filename: att.filename,
       content: att.content,
-      contentId: att.contentId,
+      contentType: att.contentType,
+      inlineContentId: att.contentId,
     })),
   });
 

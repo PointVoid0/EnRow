@@ -120,6 +120,21 @@ describe("Phase 1 Postgres Concurrency, TTL Expiry, and RLS Isolation", () => {
     const outcomes = results.map((r) => (r.data as { outcome: string }).outcome);
     expect(outcomes.filter((o) => o === "CREATED")).toHaveLength(1);
     expect(outcomes.filter((o) => o === "SOLD_OUT")).toHaveLength(4);
+
+    // Anti-enumeration on sold-out published event: retrying with an already-registered
+    // email must also return SOLD_OUT (identical to an unregistered email) instead of DUPLICATE_EMAIL.
+    const winnerIndex = outcomes.findIndex((o) => o === "CREATED") + 1;
+    const retryRegisteredOnFull = await admin.rpc("reserve_ticket_seat", {
+      p_event_id: event.id,
+      p_tier_id: tier.id,
+      p_ticket_code: `ENR-FULL-${suffix.slice(0, 4).toUpperCase()}`,
+      p_attendee_name: `Guest ${winnerIndex}`,
+      p_attendee_email: `guest-${winnerIndex}-${suffix}@example.com`,
+      p_attendee_org: "Sample Org",
+      p_attendee_phone: "09170000001",
+      p_ra10173_consent_at: new Date().toISOString(),
+    });
+    expect((retryRegisteredOnFull.data as { outcome: string }).outcome).toBe("SOLD_OUT");
   });
 
   it("normalizes whitespace and case on duplicate email registration", async () => {

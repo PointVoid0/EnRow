@@ -17,6 +17,15 @@ export interface GatePassRow {
   created_at: string;
 }
 
+function toDatetimeLocalValue(iso: string): string {
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) {
+    return iso.slice(0, 16);
+  }
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}T${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
+}
+
 export function GatePassManager({
   eventId,
   defaultValidFrom,
@@ -30,8 +39,8 @@ export function GatePassManager({
 }) {
   const router = useRouter();
   const [label, setLabel] = useState("");
-  const [validFrom, setValidFrom] = useState(defaultValidFrom.slice(0, 16));
-  const [validUntil, setValidUntil] = useState(defaultValidUntil.slice(0, 16));
+  const [validFrom, setValidFrom] = useState(() => toDatetimeLocalValue(defaultValidFrom));
+  const [validUntil, setValidUntil] = useState(() => toDatetimeLocalValue(defaultValidUntil));
   const [creating, setCreating] = useState(false);
   const [revealed, setRevealed] = useState<{
     label: string;

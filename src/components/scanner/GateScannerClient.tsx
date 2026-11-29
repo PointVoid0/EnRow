@@ -215,11 +215,16 @@ export function GateScannerClient({
 
       <main className="mx-auto flex max-w-md flex-col gap-4 px-4 py-5">
         <div className="overflow-hidden rounded-2xl border border-gate-border bg-gate-surface p-3">
-          <div
-            id="enrow-qr-reader"
-            className="flex min-h-[240px] items-center justify-center rounded-xl bg-black/60 text-xs text-slate-400"
-          >
-            {!cameraActive && "Camera paused — tap Start camera to scan"}
+          <div className="relative">
+            <div
+              id="enrow-qr-reader"
+              className="min-h-[240px] rounded-xl bg-black/60"
+            />
+            {!cameraActive && (
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-xl text-xs text-slate-400">
+                Camera paused — tap Start camera to scan
+              </div>
+            )}
           </div>
 
           {cameraError && (

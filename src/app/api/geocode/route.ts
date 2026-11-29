@@ -1,5 +1,14 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+
+const nominatimResponseSchema = z.array(
+  z.object({
+    display_name: z.string().min(1),
+    lat: z.string(),
+    lon: z.string(),
+  }),
+);
 
 export async function GET(request: Request) {
   const supabase = await createServerSupabaseClient();
@@ -34,19 +43,19 @@ export async function GET(request: Request) {
       return NextResponse.json({ results: [] }, { status: 200 });
     }
 
-    const raw = (await res.json()) as Array<{
-      display_name?: string;
-      lat?: string;
-      lon?: string;
-    }>;
+    const raw: unknown = await res.json();
+    const parsed = nominatimResponseSchema.safeParse(raw);
+    if (!parsed.success) {
+      return NextResponse.json({ results: [] }, { status: 200 });
+    }
 
-    const results = raw
+    const results = parsed.data
       .map((item) => ({
-        displayName: String(item.display_name ?? ""),
+        displayName: item.display_name,
         lat: Number(item.lat),
         lng: Number(item.lon),
       }))
-      .filter((r) => r.displayName.length > 0 && Number.isFinite(r.lat) && Number.isFinite(r.lng));
+      .filter((r) => Number.isFinite(r.lat) && Number.isFinite(r.lng));
 
     return NextResponse.json({ results }, { status: 200 });
   } catch {
