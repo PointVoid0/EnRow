@@ -1,9 +1,8 @@
-import crypto from "node:crypto";
-
 const TICKET_CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 
 export function generateTicketCode(): string {
-  const bytes = crypto.randomBytes(8);
+  const bytes = new Uint8Array(8);
+  globalThis.crypto.getRandomValues(bytes);
   let chars = "";
   for (let i = 0; i < 8; i++) {
     chars += TICKET_CODE_ALPHABET[bytes[i]! % TICKET_CODE_ALPHABET.length];
