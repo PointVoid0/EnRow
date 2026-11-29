@@ -110,3 +110,6 @@ When reading or updating the [EnRow Specification Google Doc](https://docs.googl
 - Always check tabs and unresolved comments first; never perform destructive full-tab replacements if stakeholder comments exist without explicit approval.
 - Always provide the validated clickable Google Docs URL when reporting spec updates.
 - Never write secrets, real personal data, or private infrastructure tokens into shared documents.
+- When user or the model is updating the local phase docs of the EnRow "EnRow - phase-docs.md", ensure that you save the local copy of the phase docs and merge the local update to the google docs before leaving the session.
+- The local [EnRow - phase-docs] is current scope of the current updated phase, while the google doc ontains the full history and progress of the all phases.
+- Never delete or change anything in the google doc unless explicitly asked by the user.
