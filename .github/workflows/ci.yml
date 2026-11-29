@@ -1,0 +1,127 @@
+name: EnRow CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Least-privilege token scope (GitHub Actions hardening)
+permissions:
+  contents: read
+
+# Cancel superseded runs when pushing follow-up commits to the same PR
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secret-and-env-guard:
+    name: Secret & Env Hygiene Guard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Block committed .env files (except .env.example)
+        shell: bash
+        run: |
+          TRACKED_ENV=$(git ls-files | grep -E '(^|/)\.env(\..+)?$' | grep -vE '(^|/)\.env\.example$' || true)
+          if [ -n "$TRACKED_ENV" ]; then
+            echo "::error::Sensitive environment file(s) committed to Git:"
+            echo "$TRACKED_ENV"
+            exit 1
+          fi
+          echo "OK: No forbidden .env files tracked in Git."
+
+      - name: Scan repository for leaked secrets (Gitleaks MIT CLI)
+        shell: bash
+        run: |
+          docker run --rm \
+            -v "${{ github.workspace }}:/repo:ro" \
+            zricethezav/gitleaks:latest \
+            detect --source="/repo" --config="/repo/.gitleaks.toml" --verbose --redact
+
+  app-quality-gates:
+    name: App Quality Gates (Test, Typecheck, Lint, Build)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check for Next.js package.json
+        id: check_app
+        shell: bash
+        run: |
+          if [ -f package.json ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::package.json not scaffolded yet — skipping Node.js quality gates until Phase 1 scaffold."
+          fi
+
+      - name: Setup Node.js 22 LTS
+        if: steps.check_app.outputs.exists == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        if: steps.check_app.outputs.exists == 'true'
+        run: npm ci
+
+      - name: TypeScript type check
+        if: steps.check_app.outputs.exists == 'true'
+        run: npm run typecheck
+
+      - name: ESLint check
+        if: steps.check_app.outputs.exists == 'true'
+        run: npm run lint
+
+      - name: Vitest unit & integration tests
+        if: steps.check_app.outputs.exists == 'true'
+        run: npm test
+
+      - name: Next.js production build
+        if: steps.check_app.outputs.exists == 'true'
+        env:
+          NEXT_PUBLIC_APP_NAME: "EnRow"
+          NEXT_PUBLIC_APP_URL: "http://localhost:3000"
+          NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321"
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: "ci-build-placeholder-anon-key"
+        run: npm run build
+
+  supabase-db-lint:
+    name: Supabase Migrations & RLS Lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check for Supabase project config
+        id: check_db
+        shell: bash
+        run: |
+          if [ -f supabase/config.toml ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::supabase/config.toml not initialized yet — skipping DB reset & lint until Phase 1 schema."
+          fi
+
+      - name: Setup Supabase CLI
+        if: steps.check_db.outputs.exists == 'true'
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Start local Supabase, replay migrations, and lint public schema
+        if: steps.check_db.outputs.exists == 'true'
+        run: |
+          supabase start
+          supabase db reset
+          supabase db lint --schema public

@@ -1,0 +1,18 @@
+# EnRow (v3.1) — Code Owners
+# Enforces mandatory Lead Architect review on security-critical & governance paths
+# (see CONTRIBUTING.md Section 4 and AGENTS.md).
+
+# Database migrations, Row-Level Security (RLS) policies & atomic RPCs
+/supabase/migrations/          @PointVoid0
+
+# Server-only cryptography (HMAC-SHA256 QR signing & Gate PIN validation)
+/src/lib/server/crypto/        @PointVoid0
+
+# Anti-BOLA gate check-in & hardened manual PH e-wallet payment verification
+/src/app/api/tickets/checkin/  @PointVoid0
+/src/app/api/payments/         @PointVoid0
+
+# Repository governance, CI workflows, PR templates & AI agent rules
+/.github/                      @PointVoid0
+/AGENTS.md                     @PointVoid0
+/CONTRIBUTING.md               @PointVoid0
