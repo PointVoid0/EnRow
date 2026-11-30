@@ -1,0 +1,382 @@
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+
+export type Database = {
+  
+  "graphql_public": {
+          Tables: {
+            [_ in never]: never
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "graphql":
+{ Args: { "extensions"?: Json,"operationName"?: string,"query"?: string,"variables"?: Json }; Returns: Json
+                           }
+          }
+          Enums: {
+            [_ in never]: never
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        },"public": {
+          Tables: {
+            "event_scanners": {
+                  Row: {
+                    "created_at": string,"event_id": string,"granted_by": string,"id": string,"revoked_at": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"event_id": string,"granted_by": string,"id"?: string,"revoked_at"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"event_id"?: string,"granted_by"?: string,"id"?: string,"revoked_at"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_scanners_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "event_scanners_granted_by_fkey"
+      columns: ["granted_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "event_scanners_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"events": {
+                  Row: {
+                    "created_at": string,"description": string,"ends_at": string,"group_id": string | null,"host_id": string,"id": string,"max_capacity": number | null,"requires_approval": boolean,"seat_hold_minutes": number,"slug": string,"starts_at": string,"status": Database["public"]['Enums']["event_status"],"timezone": string,"title": string,"updated_at": string,"venue_address": string,"venue_lat": number | null,"venue_lng": number | null,"venue_name": string,"visibility": Database["public"]['Enums']["event_visibility"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"description"?: string,"ends_at": string,"group_id"?: string | null,"host_id": string,"id"?: string,"max_capacity"?: number | null,"requires_approval"?: boolean,"seat_hold_minutes"?: number,"slug": string,"starts_at": string,"status"?: Database["public"]['Enums']["event_status"],"timezone"?: string,"title": string,"updated_at"?: string,"venue_address"?: string,"venue_lat"?: number | null,"venue_lng"?: number | null,"venue_name": string,"visibility"?: Database["public"]['Enums']["event_visibility"]
+                  }
+                  Update: {
+                    "created_at"?: string,"description"?: string,"ends_at"?: string,"group_id"?: string | null,"host_id"?: string,"id"?: string,"max_capacity"?: number | null,"requires_approval"?: boolean,"seat_hold_minutes"?: number,"slug"?: string,"starts_at"?: string,"status"?: Database["public"]['Enums']["event_status"],"timezone"?: string,"title"?: string,"updated_at"?: string,"venue_address"?: string,"venue_lat"?: number | null,"venue_lng"?: number | null,"venue_name"?: string,"visibility"?: Database["public"]['Enums']["event_visibility"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "events_host_id_fkey"
+      columns: ["host_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"gate_passes": {
+                  Row: {
+                    "created_at": string,"created_by": string,"event_id": string,"failed_attempts": number,"id": string,"label": string,"locked_until": string | null,"pass_token_hash": string,"pin_hash": string,"revoked_at": string | null,"valid_from": string,"valid_until": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by": string,"event_id": string,"failed_attempts"?: number,"id"?: string,"label": string,"locked_until"?: string | null,"pass_token_hash": string,"pin_hash": string,"revoked_at"?: string | null,"valid_from": string,"valid_until": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string,"event_id"?: string,"failed_attempts"?: number,"id"?: string,"label"?: string,"locked_until"?: string | null,"pass_token_hash"?: string,"pin_hash"?: string,"revoked_at"?: string | null,"valid_from"?: string,"valid_until"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "gate_passes_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "gate_passes_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"profiles": {
+                  Row: {
+                    "created_at": string,"email": string,"full_name": string,"id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"email": string,"full_name": string,"id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"email"?: string,"full_name"?: string,"id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"ticket_audit_logs": {
+                  Row: {
+                    "action": Database["public"]['Enums']["ticket_audit_action"],"actor_label": string,"actor_user_id": string | null,"created_at": string,"event_id": string,"id": string,"metadata": NonNullable<Json>,"reason": string | null,"ticket_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": Database["public"]['Enums']["ticket_audit_action"],"actor_label": string,"actor_user_id"?: string | null,"created_at"?: string,"event_id": string,"id"?: string,"metadata"?: NonNullable<Json>,"reason"?: string | null,"ticket_id": string
+                  }
+                  Update: {
+                    "action"?: Database["public"]['Enums']["ticket_audit_action"],"actor_label"?: string,"actor_user_id"?: string | null,"created_at"?: string,"event_id"?: string,"id"?: string,"metadata"?: NonNullable<Json>,"reason"?: string | null,"ticket_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ticket_audit_logs_actor_user_id_fkey"
+      columns: ["actor_user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ticket_audit_logs_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ticket_audit_logs_ticket_id_fkey"
+      columns: ["ticket_id"]
+isOneToOne: false
+      referencedRelation: "tickets"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"ticket_recovery_tokens": {
+                  Row: {
+                    "created_at": string,"expires_at": string,"id": string,"purpose": string,"ticket_id": string,"token_hash": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"expires_at": string,"id"?: string,"purpose": string,"ticket_id": string,"token_hash": string
+                  }
+                  Update: {
+                    "created_at"?: string,"expires_at"?: string,"id"?: string,"purpose"?: string,"ticket_id"?: string,"token_hash"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ticket_recovery_tokens_ticket_id_fkey"
+      columns: ["ticket_id"]
+isOneToOne: false
+      referencedRelation: "tickets"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"ticket_tiers": {
+                  Row: {
+                    "created_at": string,"description": string,"event_id": string,"id": string,"is_active": boolean,"max_capacity": number | null,"name": string,"price_centavos": number,"sort_order": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"description"?: string,"event_id": string,"id"?: string,"is_active"?: boolean,"max_capacity"?: number | null,"name": string,"price_centavos"?: number,"sort_order"?: number
+                  }
+                  Update: {
+                    "created_at"?: string,"description"?: string,"event_id"?: string,"id"?: string,"is_active"?: boolean,"max_capacity"?: number | null,"name"?: string,"price_centavos"?: number,"sort_order"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ticket_tiers_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"tickets": {
+                  Row: {
+                    "approved_at": string | null,"approved_by": string | null,"attendee_email": string,"attendee_email_normalized": string,"attendee_name": string,"attendee_org": string,"attendee_phone": string,"checked_in_at": string | null,"checked_in_by": string | null,"checked_in_by_label": string | null,"created_at": string,"email_error": string | null,"email_sent_at": string | null,"email_status": Database["public"]['Enums']["email_delivery_status"],"event_id": string,"hold_expires_at": string | null,"id": string,"payment_method": Database["public"]['Enums']["payment_method"],"payment_proof_path": string | null,"payment_ref_normalized": string | null,"qr_version": number | null,"ra10173_consent_at": string,"rejection_reason": string | null,"revocation_reason": string | null,"status": Database["public"]['Enums']["ticket_status"],"ticket_code": string,"tier_id": string,"updated_at": string,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "approved_at"?: string | null,"approved_by"?: string | null,"attendee_email": string,"attendee_email_normalized"?: never,"attendee_name": string,"attendee_org"?: string,"attendee_phone": string,"checked_in_at"?: string | null,"checked_in_by"?: string | null,"checked_in_by_label"?: string | null,"created_at"?: string,"email_error"?: string | null,"email_sent_at"?: string | null,"email_status"?: Database["public"]['Enums']["email_delivery_status"],"event_id": string,"hold_expires_at"?: string | null,"id"?: string,"payment_method"?: Database["public"]['Enums']["payment_method"],"payment_proof_path"?: string | null,"payment_ref_normalized"?: string | null,"qr_version"?: number | null,"ra10173_consent_at": string,"rejection_reason"?: string | null,"revocation_reason"?: string | null,"status": Database["public"]['Enums']["ticket_status"],"ticket_code": string,"tier_id": string,"updated_at"?: string,"user_id"?: string | null
+                  }
+                  Update: {
+                    "approved_at"?: string | null,"approved_by"?: string | null,"attendee_email"?: string,"attendee_email_normalized"?: never,"attendee_name"?: string,"attendee_org"?: string,"attendee_phone"?: string,"checked_in_at"?: string | null,"checked_in_by"?: string | null,"checked_in_by_label"?: string | null,"created_at"?: string,"email_error"?: string | null,"email_sent_at"?: string | null,"email_status"?: Database["public"]['Enums']["email_delivery_status"],"event_id"?: string,"hold_expires_at"?: string | null,"id"?: string,"payment_method"?: Database["public"]['Enums']["payment_method"],"payment_proof_path"?: string | null,"payment_ref_normalized"?: string | null,"qr_version"?: number | null,"ra10173_consent_at"?: string,"rejection_reason"?: string | null,"revocation_reason"?: string | null,"status"?: Database["public"]['Enums']["ticket_status"],"ticket_code"?: string,"tier_id"?: string,"updated_at"?: string,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "tickets_approved_by_fkey"
+      columns: ["approved_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tickets_checked_in_by_fkey"
+      columns: ["checked_in_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tickets_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tickets_tier_id_fkey"
+      columns: ["tier_id"]
+isOneToOne: false
+      referencedRelation: "ticket_tiers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tickets_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "admin_manual_checkin":
+{ Args: { "p_actor_label": string,"p_actor_user_id": string,"p_reason": string,"p_ticket_id": string }; Returns: Json
+                           },
+"admin_undo_checkin":
+{ Args: { "p_actor_label": string,"p_actor_user_id": string,"p_reason": string,"p_ticket_id": string }; Returns: Json
+                           },
+"checkin_ticket_atomic":
+{ Args: { "p_actor_label": string,"p_actor_user_id": string,"p_event_id": string,"p_method"?: string,"p_ticket_id": string }; Returns: Json
+                           },
+"expire_stale_ticket_holds":
+{ Args: { "p_event_id"?: string }; Returns: number
+                           },
+"get_event_availability":
+{ Args: { "p_event_id": string }; Returns: Json
+                           },
+"reserve_ticket_seat":
+{ Args: { "p_attendee_email": string,"p_attendee_name": string,"p_attendee_org": string,"p_attendee_phone": string,"p_event_id": string,"p_ra10173_consent_at": string,"p_ticket_code": string,"p_tier_id": string,"p_user_id"?: string }; Returns: Json
+                           }
+          }
+          Enums: {
+            "email_delivery_status": "PENDING"|"SENT"|"FAILED","event_status": "DRAFT"|"PUBLISHED"|"REGISTRATION_CLOSED"|"COMPLETED"|"CANCELLED","event_visibility": "PUBLIC"|"UNLISTED"|"GROUP_ONLY","payment_method": "FREE"|"EWALLET"|"CASH_ONSITE","ticket_audit_action": "APPROVED"|"REJECTED"|"CHECKED_IN"|"MANUAL_CHECKIN"|"UNDO_CHECKIN"|"REVOKED"|"EMAIL_RESENT"|"RECOVERY_REQUESTED","ticket_status": "PENDING_PAYMENT"|"PENDING_VERIFICATION"|"PENDING_APPROVAL"|"ISSUED"|"CHECKED_IN"|"EXPIRED"|"REJECTED"|"REVOKED"
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        }
+}
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+  ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+  ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+  ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  : never
+
+export const Constants = {
+  "graphql_public": {
+          Enums: {
+            
+          }
+        },"public": {
+          Enums: {
+            "email_delivery_status": ["PENDING", "SENT", "FAILED"],"event_status": ["DRAFT", "PUBLISHED", "REGISTRATION_CLOSED", "COMPLETED", "CANCELLED"],"event_visibility": ["PUBLIC", "UNLISTED", "GROUP_ONLY"],"payment_method": ["FREE", "EWALLET", "CASH_ONSITE"],"ticket_audit_action": ["APPROVED", "REJECTED", "CHECKED_IN", "MANUAL_CHECKIN", "UNDO_CHECKIN", "REVOKED", "EMAIL_RESENT", "RECOVERY_REQUESTED"],"ticket_status": ["PENDING_PAYMENT", "PENDING_VERIFICATION", "PENDING_APPROVAL", "ISSUED", "CHECKED_IN", "EXPIRED", "REJECTED", "REVOKED"]
+          }
+        }
+} as const

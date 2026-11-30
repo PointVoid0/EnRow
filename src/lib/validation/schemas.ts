@@ -1,0 +1,161 @@
+import { z } from "zod";
+
+export const ticketTierInputSchema = z.object({
+  id: z.string().uuid().optional(),
+  name: z.string().trim().min(1, "Tier name is required").max(80),
+  description: z.string().trim().max(280).default(""),
+  maxCapacity: z.number().int().positive().nullable().default(null),
+  priceCentavos: z.literal(0).default(0),
+});
+
+const baseEventFields = {
+  title: z.string().trim().min(3, "Title must be at least 3 characters").max(140),
+  slug: z
+    .string()
+    .trim()
+    .min(3)
+    .max(80)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug must use lowercase letters, numbers, and hyphens"),
+  description: z.string().trim().max(4000).default(""),
+  visibility: z.enum(["PUBLIC", "UNLISTED"]).default("PUBLIC"),
+  requiresApproval: z.boolean().default(false),
+  maxCapacity: z.number().int().positive().nullable().default(null),
+  venueName: z.string().trim().min(2, "Venue name is required").max(160),
+  venueAddress: z.string().trim().max(300).default(""),
+  venueLat: z.number().min(-90).max(90).nullable().optional(),
+  venueLng: z.number().min(-180).max(180).nullable().optional(),
+  timezone: z.string().trim().min(2).max(64).default("Asia/Manila"),
+  startsAt: z.string().datetime({ offset: true }),
+  endsAt: z.string().datetime({ offset: true }),
+  tiers: z.array(ticketTierInputSchema).min(1, "At least one ticket tier is required").max(10),
+};
+
+export const createEventSchema = z
+  .object(baseEventFields)
+  .superRefine((val, ctx) => {
+    if (new Date(val.endsAt).getTime() <= new Date(val.startsAt).getTime()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["endsAt"],
+        message: "Event end time must be after start time",
+      });
+    }
+    const hasLat = val.venueLat !== undefined && val.venueLat !== null;
+    const hasLng = val.venueLng !== undefined && val.venueLng !== null;
+    if (hasLat !== hasLng) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["venueLat"],
+        message: "Both latitude and longitude are required when pinning a venue",
+      });
+    }
+  });
+
+export const updateEventSchema = z
+  .object({
+    title: baseEventFields.title.optional(),
+    description: baseEventFields.description.optional(),
+    visibility: baseEventFields.visibility.optional(),
+    requiresApproval: baseEventFields.requiresApproval.optional(),
+    maxCapacity: baseEventFields.maxCapacity.optional(),
+    venueName: baseEventFields.venueName.optional(),
+    venueAddress: baseEventFields.venueAddress.optional(),
+    venueLat: baseEventFields.venueLat,
+    venueLng: baseEventFields.venueLng,
+    timezone: baseEventFields.timezone.optional(),
+    startsAt: baseEventFields.startsAt.optional(),
+    endsAt: baseEventFields.endsAt.optional(),
+    tiers: baseEventFields.tiers.optional(),
+  })
+  .superRefine((val, ctx) => {
+    if (val.startsAt && val.endsAt) {
+      if (new Date(val.endsAt).getTime() <= new Date(val.startsAt).getTime()) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["endsAt"],
+          message: "Event end time must be after start time",
+        });
+      }
+    }
+    const hasLat = val.venueLat !== undefined && val.venueLat !== null;
+    const hasLng = val.venueLng !== undefined && val.venueLng !== null;
+    if (hasLat !== hasLng) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["venueLat"],
+        message: "Both latitude and longitude are required when pinning a venue",
+      });
+    }
+  });
+
+export const transitionEventSchema = z.object({
+  toStatus: z.enum(["DRAFT", "PUBLISHED", "REGISTRATION_CLOSED", "COMPLETED", "CANCELLED"]),
+});
+
+export const guestRegisterSchema = z.object({
+  tierId: z.string().uuid(),
+  attendeeName: z.string().trim().min(2, "Full name is required").max(120),
+  attendeeEmail: z.string().trim().email("Valid email address is required").max(160),
+  attendeeOrg: z.string().trim().max(120).default(""),
+  attendeePhone: z.string().trim().min(7, "Contact number is required").max(30),
+  ra10173Consent: z.literal(true, {
+    errorMap: () => ({
+      message: "Philippine Data Privacy Act (RA 10173) consent is required",
+    }),
+  }),
+  website: z.string().max(0).optional(), // Honeypot field
+});
+
+export const recoverTicketSchema = z.object({
+  attendeeEmail: z.string().trim().email("Valid email address is required").max(160),
+  website: z.string().max(0).optional(),
+});
+
+export const createGatePassSchema = z
+  .object({
+    label: z.string().trim().min(2, "Gate label is required").max(80),
+    validFrom: z.string().datetime({ offset: true }),
+    validUntil: z.string().datetime({ offset: true }),
+  })
+  .superRefine((val, ctx) => {
+    if (new Date(val.validUntil).getTime() <= new Date(val.validFrom).getTime()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["validUntil"],
+        message: "Gate pass expiry must be after start time",
+      });
+    }
+  });
+
+export const unlockGatePassSchema = z.object({
+  passToken: z.string().trim().min(16).max(128),
+  volunteerLabel: z.string().trim().min(2, "Enter your name or gate station").max(80),
+  pin: z.string().trim().regex(/^\d{6}$/, "PIN must be 6 digits"),
+});
+
+export const checkinRequestSchema = z.discriminatedUnion("mode", [
+  z.object({
+    mode: z.literal("qr"),
+    activeEventId: z.string().uuid(),
+    qrPayload: z.string().trim().min(1).max(300),
+  }),
+  z.object({
+    mode: z.literal("code"),
+    activeEventId: z.string().uuid(),
+    ticketCode: z
+      .string()
+      .trim()
+      .transform((val) => val.toUpperCase())
+      .refine((val) => /^ENR-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(val), {
+        message: "Ticket code must match ENR-XXXX-XXXX",
+      }),
+  }),
+]);
+
+export const adminTicketActionSchema = z.object({
+  reason: z.string().trim().min(3, "Audit reason is required").max(300),
+});
+
+export const adminRejectSchema = z.object({
+  reason: z.string().trim().max(300).optional(),
+});

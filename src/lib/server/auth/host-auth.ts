@@ -1,0 +1,110 @@
+import "server-only";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import type { Database } from "@/types/database";
+
+type TicketRow = Database["public"]["Tables"]["tickets"]["Row"];
+type EventRow = Database["public"]["Tables"]["events"]["Row"];
+
+export type HostEventAuth =
+  | { ok: true; userId: string; actorLabel: string; event: EventRow }
+  | { ok: false; status: 401 | 403 | 404; error: string };
+
+export async function requireEventHost(eventId: string): Promise<HostEventAuth> {
+  const supabase = await createServerSupabaseClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { ok: false, status: 401, error: "Authentication required" };
+  }
+
+  const admin = createAdminSupabaseClient();
+  const { data: eventRow } = await admin
+    .from("events")
+    .select("*")
+    .eq("id", eventId)
+    .maybeSingle();
+
+  if (!eventRow) {
+    return { ok: false, status: 404, error: "Event not found" };
+  }
+
+  if (eventRow.host_id !== user.id) {
+    return { ok: false, status: 403, error: "Only the event host can perform this action" };
+  }
+
+  const { data: profile } = await admin
+    .from("profiles")
+    .select("full_name")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  return {
+    ok: true,
+    userId: user.id,
+    actorLabel: profile?.full_name ?? user.email ?? "Event Host",
+    event: eventRow,
+  };
+}
+
+export type HostTicketAuth =
+  | {
+      ok: true;
+      userId: string;
+      actorLabel: string;
+      eventId: string;
+      eventStatus: EventRow["status"];
+      ticket: TicketRow;
+    }
+  | { ok: false; status: 401 | 403 | 404; error: string };
+
+export async function requireEventHostForTicket(
+  ticketId: string,
+): Promise<HostTicketAuth> {
+  const supabase = await createServerSupabaseClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { ok: false, status: 401, error: "Authentication required" };
+  }
+
+  const admin = createAdminSupabaseClient();
+  const { data: ticketRow } = await admin
+    .from("tickets")
+    .select("*")
+    .eq("id", ticketId)
+    .maybeSingle();
+
+  if (!ticketRow) {
+    return { ok: false, status: 404, error: "Ticket not found" };
+  }
+
+  const { data: eventRow } = await admin
+    .from("events")
+    .select("id, host_id, status")
+    .eq("id", ticketRow.event_id)
+    .maybeSingle();
+
+  if (!eventRow || eventRow.host_id !== user.id) {
+    return { ok: false, status: 403, error: "Only the event host can perform this action" };
+  }
+
+  const { data: profile } = await admin
+    .from("profiles")
+    .select("full_name")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  return {
+    ok: true,
+    userId: user.id,
+    actorLabel: profile?.full_name ?? user.email ?? "Event Host",
+    eventId: ticketRow.event_id,
+    eventStatus: eventRow.status,
+    ticket: ticketRow,
+  };
+}

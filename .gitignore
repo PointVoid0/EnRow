@@ -1,3 +1,12 @@
 enrow.code-workspace
 gemini.md
 .env
+.env.*
+!.env.example
+.superpowers/
+node_modules/
+.next/
+out/
+coverage/
+tsconfig.tsbuildinfo
+next-env.d.ts

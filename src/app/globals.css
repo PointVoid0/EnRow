@@ -1,0 +1,104 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f1f5f9;
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --ink-primary: #0f172a;
+  --ink-muted: #475569;
+  --accent-primary: #1d4ed8;
+  --accent-hover: #1e40af;
+
+  /* Dark Gate Scanner Mode */
+  --gate-bg: #090d16;
+  --gate-surface: #111827;
+  --gate-border: #1e293b;
+
+  /* 3-State High-Visibility Scanner Tokens */
+  --state-valid-fg: #15803d;
+  --state-valid-bg: #dcfce7;
+  --state-duplicate-fg: #b45309;
+  --state-duplicate-bg: #fef3c7;
+  --state-invalid-fg: #b91c1c;
+  --state-invalid-bg: #fee2e2;
+
+  /* Emil Design Engineering Motion Tokens */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@theme inline {
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-subtle: var(--bg-subtle);
+  --color-border: var(--border-subtle);
+  --color-ink: var(--ink-primary);
+  --color-muted: var(--ink-muted);
+  --color-accent: var(--accent-primary);
+  --color-accent-hover: var(--accent-hover);
+  --color-gate-bg: var(--gate-bg);
+  --color-gate-surface: var(--gate-surface);
+  --color-gate-border: var(--gate-border);
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.enrow-pressable {
+  transition: transform 160ms var(--ease-out), background-color 160ms ease, border-color 160ms ease;
+}
+
+.enrow-pressable:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .enrow-hover-lift:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+}
+
+.enrow-modal-panel {
+  transition: transform 220ms var(--ease-out), opacity 220ms var(--ease-out);
+}
+
+@starting-style {
+  .enrow-modal-panel {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+.enrow-drawer-panel {
+  transition: transform 260ms var(--ease-drawer), opacity 200ms var(--ease-out);
+}
+
+@starting-style {
+  .enrow-drawer-panel {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enrow-pressable,
+  .enrow-hover-lift,
+  .enrow-modal-panel,
+  .enrow-drawer-panel {
+    transition-duration: 0.01ms !important;
+    transform: none !important;
+  }
+}

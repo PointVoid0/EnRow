@@ -1,0 +1,199 @@
+import { Calendar, MapPin, Users } from "lucide-react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { GuestCheckoutForm, type PublicTierOption } from "@/components/events/GuestCheckoutForm";
+import { TicketRecoveryModal } from "@/components/events/TicketRecoveryModal";
+import { VenueMap } from "@/components/maps/VenueMap";
+import { Badge } from "@/components/ui/Badge";
+import { buildOsmMapUrl, formatEventTimeRange } from "@/lib/domain/formatters";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+
+export const dynamic = "force-dynamic";
+
+export default async function PublicEventPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const supabase = await createServerSupabaseClient();
+
+  const { data: eventRow } = await supabase
+    .from("events")
+    .select("*")
+    .eq("slug", slug)
+    .in("status", ["PUBLISHED", "REGISTRATION_CLOSED", "COMPLETED", "CANCELLED"])
+    .in("visibility", ["PUBLIC", "UNLISTED"])
+    .maybeSingle();
+
+  if (!eventRow) {
+    notFound();
+  }
+
+  const { data: availabilityRaw } = await supabase.rpc("get_event_availability", {
+    p_event_id: eventRow.id,
+  });
+
+  const availability = availabilityRaw as {
+    remaining_seats: number | null;
+    is_sold_out: boolean;
+    tiers: PublicTierOption[];
+  } | null;
+
+  const tiers = availability?.tiers ?? [];
+  const allTiersFull =
+    tiers.length > 0 &&
+    tiers.every((t) => t.remaining_seats !== null && t.remaining_seats <= 0);
+  const isSoldOut = (availability?.is_sold_out ?? false) || allTiersFull;
+  const schedule = formatEventTimeRange(
+    eventRow.starts_at,
+    eventRow.ends_at,
+    eventRow.timezone,
+  );
+  const osmUrl =
+    eventRow.venue_lat !== null && eventRow.venue_lng !== null
+      ? buildOsmMapUrl(eventRow.venue_lat, eventRow.venue_lng)
+      : null;
+
+  const isEnded = new Date(eventRow.ends_at).getTime() <= Date.now();
+  const canRegister =
+    eventRow.status === "PUBLISHED" && !isSoldOut && !isEnded && tiers.length > 0;
+
+  return (
+    <div className="min-h-screen bg-canvas text-ink">
+      <header className="border-b border-border bg-surface">
+        <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3.5 sm:px-6">
+          <Link href="/" className="text-sm font-bold text-accent">
+            EnRow — Verified Event Ticketing &amp; Fast Check-In
+          </Link>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
+        {eventRow.status === "CANCELLED" && (
+          <div
+            role="alert"
+            className="mb-6 rounded-xl border border-red-200 bg-red-50 p-5 text-red-900"
+          >
+            <p className="text-base font-bold">This event has been cancelled</p>
+            <p className="mt-1 text-sm">
+              Registration is closed and existing tickets are no longer valid for gate check-in.
+            </p>
+          </div>
+        )}
+
+        <div className="grid gap-8 lg:grid-cols-[1fr_1.05fr]">
+          <section className="space-y-6">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge
+                  tone={
+                    eventRow.status === "PUBLISHED"
+                      ? "green"
+                      : eventRow.status === "CANCELLED"
+                        ? "red"
+                        : "amber"
+                  }
+                >
+                  {eventRow.status.replace("_", " ")}
+                </Badge>
+                {isSoldOut ? (
+                  <Badge tone="amber" className="font-mono tabular-nums">
+                    <Users className="h-3 w-3" />
+                    Sold out
+                  </Badge>
+                ) : (
+                  availability?.remaining_seats !== null &&
+                  availability?.remaining_seats !== undefined && (
+                    <Badge tone="blue" className="font-mono tabular-nums">
+                      <Users className="h-3 w-3" />
+                      {availability.remaining_seats} seats left
+                    </Badge>
+                  )
+                )}
+              </div>
+
+              <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-ink">
+                {eventRow.title}
+              </h1>
+
+              {eventRow.description && (
+                <p className="mt-3 max-w-prose whitespace-pre-line text-sm leading-relaxed text-muted">
+                  {eventRow.description}
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-3 rounded-xl border border-border bg-surface p-5 text-sm">
+              <div className="flex items-start gap-2.5">
+                <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+                <div>
+                  <p className="font-semibold text-ink">Schedule</p>
+                  <p className="font-mono text-xs text-muted tabular-nums">{schedule}</p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-2.5">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+                <div>
+                  <p className="font-semibold text-ink">{eventRow.venue_name}</p>
+                  {eventRow.venue_address && (
+                    <p className="text-xs text-muted">{eventRow.venue_address}</p>
+                  )}
+                  {osmUrl && (
+                    <a
+                      href={osmUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-1 inline-block text-xs font-semibold text-accent hover:underline"
+                    >
+                      Open in OpenStreetMap
+                    </a>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {eventRow.venue_lat !== null && eventRow.venue_lng !== null && (
+              <VenueMap lat={eventRow.venue_lat} lng={eventRow.venue_lng} readOnly />
+            )}
+          </section>
+
+          <section className="space-y-4">
+            <div className="rounded-2xl border border-border bg-surface p-6 shadow-sm">
+              <h2 className="text-lg font-bold text-ink">Register as guest</h2>
+              <p className="mt-1 text-xs text-muted">
+                No account required. Your ticket confirmation will be emailed directly.
+              </p>
+
+              <div className="mt-5">
+                {canRegister ? (
+                  <GuestCheckoutForm
+                    eventId={eventRow.id}
+                    tiers={tiers}
+                    requiresApproval={eventRow.requires_approval}
+                  />
+                ) : (
+                  <div className="rounded-xl border border-border bg-subtle p-5 text-sm text-muted">
+                    {eventRow.status === "CANCELLED"
+                      ? "This event has been cancelled."
+                      : isSoldOut
+                        ? "All available seats are currently reserved or sold out."
+                        : "Registration is currently closed for this event."}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {(eventRow.status === "PUBLISHED" ||
+              eventRow.status === "REGISTRATION_CLOSED") && (
+              <div className="flex justify-center pt-1">
+                <TicketRecoveryModal eventId={eventRow.id} />
+              </div>
+            )}
+          </section>
+        </div>
+      </main>
+    </div>
+  );
+}
