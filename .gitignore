@@ -1,5 +1,4 @@
-enrow.code-workspace
-gemini.md
+EnRow.code-workspace
 .env
 .env.*
 !.env.example
@@ -10,3 +9,11 @@ out/
 coverage/
 tsconfig.tsbuildinfo
 next-env.d.ts
+GEMINI.md
+gemini.md
+.agents/
+docs/superpowers/
+docs/EnRow - QA.md
+docs/Enrow - QA.md
+docs/EnRow - phase-docs.md
+docs/Front-End/

@@ -4,10 +4,10 @@ Welcome to **EnRow — Verified Event Ticketing & Fast Check-In**.
 
 Before writing code or opening a pull request, read:
 - [README.md](README.md) for project scope, phased features, and secret safety
-- [EnRow v3.1 Specification (Google Docs)](https://docs.google.com/document/d/1YDpuybp9OeejQcx4QDsNk5rDHkU-GsBlei_W9ru_p7Q/edit) for locked architecture requirements
-- [docs/LOCAL_TESTING_GUIDE.md](docs/LOCAL_TESTING_GUIDE.md) for local startup, mobile scanner testing, and quality gates
+- [AGENTS.md](AGENTS.md) for EnRow `v3.1` architectural, cryptographic, and RA 10173 invariants
+- [docs/Local Testing Guide.md](docs/Local%20Testing%20Guide.md) for local startup, mobile scanner testing, and quality gates
 
-> **Using an AI coding assistant?** Every AI agent (GitHub Copilot, Cursor, Claude Code, Codex, Kiro, Antigravity, Gemini) **must** follow [AGENTS.md](AGENTS.md). Antigravity / Gemini sessions also follow [GEMINI.md](GEMINI.md).
+> **Using an AI coding assistant?** Every AI agent **must** follow [AGENTS.md](AGENTS.md).
 
 ---
 
