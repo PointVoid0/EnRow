@@ -108,7 +108,12 @@ export function AuthDrawer({
       }
 
       onClose();
-      router.replace(`/verify-otp?email=${encodeURIComponent(normalizedEmail)}`);
+      const trimmedInvite = inviteCode.trim().toUpperCase();
+      const otpQuery = new URLSearchParams({ email: normalizedEmail });
+      if (trimmedInvite) {
+        otpQuery.set("inviteCode", trimmedInvite);
+      }
+      router.replace(`/verify-otp?${otpQuery.toString()}`);
     } catch {
       setError("Network error while creating your account. Please try again.");
     } finally {

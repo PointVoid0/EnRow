@@ -1,17 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 
-export default function SignupPage() {
+function SignupForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [fullName, setFullName] = useState("");
   const [username, setUsername] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(searchParams.get("email") ?? "");
   const [password, setPassword] = useState("");
-  const [inviteCode, setInviteCode] = useState("");
+  const [inviteCode, setInviteCode] = useState(searchParams.get("inviteCode") ?? "");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -73,7 +74,12 @@ export default function SignupPage() {
         return;
       }
 
-      router.replace(`/verify-otp?email=${encodeURIComponent(normalizedEmail)}`);
+      const trimmedInvite = inviteCode.trim().toUpperCase();
+      const otpQuery = new URLSearchParams({ email: normalizedEmail });
+      if (trimmedInvite) {
+        otpQuery.set("inviteCode", trimmedInvite);
+      }
+      router.replace(`/verify-otp?${otpQuery.toString()}`);
     } catch {
       setError("Network error while creating your account. Please try again.");
     } finally {
@@ -82,8 +88,7 @@ export default function SignupPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md rounded-xl border border-border bg-surface p-8 shadow-sm">
+    <div className="w-full max-w-md rounded-xl border border-border bg-surface p-8 shadow-sm">
         <Link href="/" className="text-sm font-bold text-accent">
           EnRow — Verified Event Ticketing &amp; Fast Check-In
         </Link>
@@ -209,6 +214,15 @@ export default function SignupPage() {
           </Link>
         </p>
       </div>
+  );
+}
+
+export default function SignupPage() {
+  return (
+    <main className="flex min-h-screen items-center justify-center px-4 py-12">
+      <Suspense fallback={<div className="text-sm text-muted">Loading signup form...</div>}>
+        <SignupForm />
+      </Suspense>
     </main>
   );
 }

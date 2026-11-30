@@ -65,7 +65,9 @@ describe("Phase 2A OTP Auth UI & Profile Settings Form", () => {
         "/api/auth/signup",
         expect.objectContaining({ method: "POST" }),
       );
-      expect(mockReplace).toHaveBeenCalledWith("/verify-otp?email=maria%40example.com");
+      expect(mockReplace).toHaveBeenCalledWith(
+        "/verify-otp?email=maria%40example.com&inviteCode=GRP-DEVCON-01",
+      );
     });
   });
 

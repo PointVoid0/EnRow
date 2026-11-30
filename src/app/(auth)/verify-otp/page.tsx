@@ -9,12 +9,20 @@ function VerifyOtpForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [email, setEmail] = useState(searchParams.get("email") ?? "");
+  const [inviteCode] = useState(searchParams.get("inviteCode") ?? "");
   const [token, setToken] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
   const [verifiedLinkedTickets, setVerifiedLinkedTickets] = useState<number | null>(null);
+  const [verifiedLinkedInvites, setVerifiedLinkedInvites] = useState<number>(0);
+  const [groupJoinResult, setGroupJoinResult] = useState<{
+    outcome: string;
+    groupId?: string;
+    slug?: string;
+    name?: string;
+  } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -56,11 +64,19 @@ function VerifyOtpForm() {
         body: JSON.stringify({
           email: email.trim().toLowerCase(),
           token: token.trim(),
+          ...(inviteCode.trim() ? { inviteCode: inviteCode.trim() } : {}),
         }),
       });
       const payload = (await response.json().catch(() => ({}))) as {
         ok?: boolean;
         linkedTickets?: number;
+        linkedInvites?: number;
+        groupJoinResult?: {
+          outcome: string;
+          groupId?: string;
+          slug?: string;
+          name?: string;
+        } | null;
         error?: string;
       };
       if (!response.ok) {
@@ -69,6 +85,8 @@ function VerifyOtpForm() {
       }
 
       setVerifiedLinkedTickets(typeof payload.linkedTickets === "number" ? payload.linkedTickets : 0);
+      setVerifiedLinkedInvites(typeof payload.linkedInvites === "number" ? payload.linkedInvites : 0);
+      setGroupJoinResult(payload.groupJoinResult ?? null);
     } catch {
       setError("Network error while verifying code. Please try again.");
     } finally {
@@ -141,7 +159,39 @@ function VerifyOtpForm() {
                 ? `${verifiedLinkedTickets} prior guest ${verifiedLinkedTickets === 1 ? "ticket was" : "tickets were"} automatically linked to your Ticket Wallet.`
                 : "Your EnRow account and Home Ticket Wallet are ready."}
             </p>
+            {verifiedLinkedInvites > 0 && (
+              <p className="mt-2 font-medium text-emerald-900">
+                {verifiedLinkedInvites} pending group{" "}
+                {verifiedLinkedInvites === 1 ? "invite is" : "invites are"} ready in your Groups workspace.
+              </p>
+            )}
+            {groupJoinResult && (
+              <p className="mt-2 font-medium text-emerald-900">
+                {groupJoinResult.outcome === "JOINED" &&
+                  `Joined ${groupJoinResult.name ?? "the group"}!`}
+                {groupJoinResult.outcome === "REQUESTED" &&
+                  `Join request sent to ${groupJoinResult.name ?? "the group"} for Owner/Admin review.`}
+                {groupJoinResult.outcome === "ALREADY_MEMBER" &&
+                  `You are already a member of ${groupJoinResult.name ?? "this group"}.`}
+                {groupJoinResult.outcome !== "JOINED" &&
+                  groupJoinResult.outcome !== "REQUESTED" &&
+                  groupJoinResult.outcome !== "ALREADY_MEMBER" &&
+                  "Your account is verified. Check the invite code again in Groups if you still need to join."}
+              </p>
+            )}
           </div>
+          {groupJoinResult?.outcome === "JOINED" && groupJoinResult.groupId && (
+            <button
+              type="button"
+              onClick={() => {
+                router.replace(`/dashboard/groups/${groupJoinResult.groupId}`);
+                router.refresh();
+              }}
+              className="enrow-pressable inline-flex w-full items-center justify-center rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-900 hover:bg-emerald-100"
+            >
+              Open {groupJoinResult.name ?? "Group"} Workspace
+            </button>
+          )}
           <div className="flex flex-col gap-2">
             <button
               type="button"
