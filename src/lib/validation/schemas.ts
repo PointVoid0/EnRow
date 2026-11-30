@@ -159,3 +159,51 @@ export const adminTicketActionSchema = z.object({
 export const adminRejectSchema = z.object({
   reason: z.string().trim().max(300).optional(),
 });
+
+export const usernameSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(
+    /^[a-z0-9_]{3,30}$/,
+    "Username must be 3 to 30 lowercase letters, numbers, or underscores",
+  );
+
+export const signupSchema = z.object({
+  fullName: z.string().trim().min(2, "Full name is required").max(120),
+  username: usernameSchema,
+  email: z.string().trim().toLowerCase().email("Valid email address is required").max(255),
+  password: z
+    .string()
+    .min(12, "Password must be at least 12 characters")
+    .max(128, "Password must be at most 128 characters"),
+  inviteCode: z
+    .string()
+    .trim()
+    .max(120)
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : undefined)),
+});
+
+export const verifyOtpSchema = z.object({
+  email: z.string().trim().toLowerCase().email("Valid email address is required").max(255),
+  token: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "Verification code must be 6 digits"),
+});
+
+export const resendOtpSchema = z.object({
+  email: z.string().trim().toLowerCase().email("Valid email address is required").max(255),
+});
+
+export const updateProfileSchema = z.object({
+  fullName: z.string().trim().min(2, "Full name is required").max(120),
+  username: usernameSchema,
+  avatarUrl: z
+    .union([z.string().trim().url().max(500), z.literal(""), z.null()])
+    .optional()
+    .transform((v) => (v === "" || v === undefined ? null : v)),
+  showEventsAttended: z.boolean(),
+  showGroupsJoined: z.boolean(),
+});
