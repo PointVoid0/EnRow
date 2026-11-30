@@ -60,9 +60,6 @@ export function EventEditorForm({
   const router = useRouter();
   const isEdit = Boolean(initialEvent);
 
-  const defaultStart = new Date(Date.now() + 7 * 86_400_000).toISOString();
-  const defaultEnd = new Date(Date.now() + 7 * 86_400_000 + 3 * 3_600_000).toISOString();
-
   const [title, setTitle] = useState(initialEvent?.title ?? "");
   const [slug, setSlug] = useState(initialEvent?.slug ?? "");
   const [slugTouched, setSlugTouched] = useState(Boolean(initialEvent?.slug));
@@ -81,11 +78,15 @@ export function EventEditorForm({
   const [venueAddress, setVenueAddress] = useState(initialEvent?.venueAddress ?? "");
   const [venueLat, setVenueLat] = useState<number | null>(initialEvent?.venueLat ?? null);
   const [venueLng, setVenueLng] = useState<number | null>(initialEvent?.venueLng ?? null);
-  const [startsAt, setStartsAt] = useState(
-    toDatetimeLocalValue(initialEvent?.startsAt ?? defaultStart),
+  const [startsAt, setStartsAt] = useState(() =>
+    toDatetimeLocalValue(
+      initialEvent?.startsAt ?? new Date(Date.now() + 7 * 86_400_000).toISOString(),
+    ),
   );
-  const [endsAt, setEndsAt] = useState(
-    toDatetimeLocalValue(initialEvent?.endsAt ?? defaultEnd),
+  const [endsAt, setEndsAt] = useState(() =>
+    toDatetimeLocalValue(
+      initialEvent?.endsAt ?? new Date(Date.now() + 7 * 86_400_000 + 3 * 3_600_000).toISOString(),
+    ),
   );
   const [tiers, setTiers] = useState<EditableTier[]>(
     initialEvent?.tiers ?? [{ name: "General Admission", description: "", maxCapacity: "" }],

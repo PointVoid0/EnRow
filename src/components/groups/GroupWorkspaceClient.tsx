@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   ArrowLeft,
   Calendar,
@@ -94,22 +94,30 @@ export function GroupWorkspaceClient({
   const [members, setMembers] = useState<WorkspaceMember[]>(initialMembers);
   const [invites, setInvites] = useState<WorkspaceInvite[]>(initialInvites);
   const [joinRequests, setJoinRequests] = useState<WorkspaceJoinRequest[]>(initialJoinRequests);
+  const [prevSync, setPrevSync] = useState({
+    initialGroup,
+    initialMembers,
+    initialInvites,
+    initialJoinRequests,
+  });
 
-  useEffect(() => {
+  if (
+    prevSync.initialGroup !== initialGroup ||
+    prevSync.initialMembers !== initialMembers ||
+    prevSync.initialInvites !== initialInvites ||
+    prevSync.initialJoinRequests !== initialJoinRequests
+  ) {
+    setPrevSync({
+      initialGroup,
+      initialMembers,
+      initialInvites,
+      initialJoinRequests,
+    });
     setGroup(initialGroup);
-  }, [initialGroup]);
-
-  useEffect(() => {
     setMembers(initialMembers);
-  }, [initialMembers]);
-
-  useEffect(() => {
     setInvites(initialInvites);
-  }, [initialInvites]);
-
-  useEffect(() => {
     setJoinRequests(initialJoinRequests);
-  }, [initialJoinRequests]);
+  }
 
   const isOwner = group.myRole === "OWNER";
   const canManage = isOwner || group.myRole === "ADMIN";

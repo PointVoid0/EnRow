@@ -1,4 +1,5 @@
 import { after, NextResponse } from "next/server";
+import { z } from "zod";
 import { isOwnedPublicMediaUrl } from "@/lib/server/uploads/url-guard";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createEventSchema } from "@/lib/validation/schemas";
@@ -23,7 +24,7 @@ export async function POST(request: Request) {
   const parsed = createEventSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: "Validation failed", details: parsed.error.flatten() },
+      { error: "Validation failed", details: z.flattenError(parsed.error) },
       { status: 400 },
     );
   }

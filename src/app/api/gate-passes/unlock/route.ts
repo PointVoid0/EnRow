@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import {
   GATE_SESSION_COOKIE_NAME,
   hashOpaqueToken,
@@ -22,7 +23,7 @@ export async function POST(request: Request) {
   const parsed = unlockGatePassSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: "Validation failed", details: parsed.error.flatten() },
+      { error: "Validation failed", details: z.flattenError(parsed.error) },
       { status: 400 },
     );
   }

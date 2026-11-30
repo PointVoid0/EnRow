@@ -3,7 +3,7 @@
 import { X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 
 export type AuthDrawerMode = "login" | "signup";
@@ -29,20 +29,29 @@ export function AuthDrawer({
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
+  const handleClose = useCallback(() => {
     setError(null);
-  }, [mode, open]);
+    onClose();
+  }, [onClose]);
+
+  const handleModeSwitch = useCallback(
+    (nextMode: AuthDrawerMode) => {
+      setError(null);
+      onModeChange(nextMode);
+    },
+    [onModeChange],
+  );
 
   useEffect(() => {
     if (!open) return;
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
-        onClose();
+        handleClose();
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
+  }, [open, handleClose]);
 
   if (!open) return null;
 
@@ -129,7 +138,7 @@ export function AuthDrawer({
       aria-labelledby="auth-drawer-title"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
-          onClose();
+          handleClose();
         }
       }}
     >
@@ -138,7 +147,7 @@ export function AuthDrawer({
           <div className="inline-flex rounded-lg border border-border bg-subtle p-1">
             <button
               type="button"
-              onClick={() => onModeChange("login")}
+              onClick={() => handleModeSwitch("login")}
               className={`enrow-pressable rounded-md px-3 py-1.5 text-xs font-semibold ${
                 mode === "login"
                   ? "bg-surface text-accent shadow-[1px_1px_0_rgba(42,77,136,0.12)]"
@@ -149,7 +158,7 @@ export function AuthDrawer({
             </button>
             <button
               type="button"
-              onClick={() => onModeChange("signup")}
+              onClick={() => handleModeSwitch("signup")}
               className={`enrow-pressable rounded-md px-3 py-1.5 text-xs font-semibold ${
                 mode === "signup"
                   ? "bg-surface text-accent shadow-[1px_1px_0_rgba(42,77,136,0.12)]"
@@ -162,7 +171,7 @@ export function AuthDrawer({
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             aria-label="Close authentication drawer"
             className="enrow-pressable rounded-lg border border-border p-2 text-muted hover:bg-subtle hover:text-ink"
           >

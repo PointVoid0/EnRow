@@ -43,6 +43,16 @@ interface LookupRow {
 
 const DEBOUNCE_WINDOW_MS = 2500;
 
+function TestQrTriggerSlot({
+  renderSlot,
+  onTrigger,
+}: {
+  renderSlot: (trigger: (payload: string) => void) => ReactNode;
+  onTrigger: (payload: string) => void;
+}) {
+  return <div className="mt-2">{renderSlot(onTrigger)}</div>;
+}
+
 function formatRedHeadline(code: string): string {
   switch (code) {
     case "SCANNER_UNAUTHORIZED":
@@ -310,7 +320,9 @@ export function GateScannerClient({
             )}
           </div>
 
-          {testOnlySimulateQr && <div className="mt-2">{testOnlySimulateQr(handleDecodedQr)}</div>}
+          {testOnlySimulateQr && (
+            <TestQrTriggerSlot renderSlot={testOnlySimulateQr} onTrigger={handleDecodedQr} />
+          )}
         </div>
 
         {/* Instant 0ms 3-State Scan Banner */}

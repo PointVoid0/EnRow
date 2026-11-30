@@ -37,7 +37,7 @@ export async function POST(
   const parsed = transitionEventSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: "Validation failed", details: parsed.error.flatten() },
+      { error: "Validation failed", details: z.flattenError(parsed.error) },
       { status: 400 },
     );
   }

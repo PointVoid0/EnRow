@@ -40,7 +40,7 @@ export const createEventSchema = z
   .superRefine((val, ctx) => {
     if (new Date(val.endsAt).getTime() <= new Date(val.startsAt).getTime()) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         path: ["endsAt"],
         message: "Event end time must be after start time",
       });
@@ -49,14 +49,14 @@ export const createEventSchema = z
     const hasLng = val.venueLng !== undefined && val.venueLng !== null;
     if (hasLat !== hasLng) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         path: ["venueLat"],
         message: "Both latitude and longitude are required when pinning a venue",
       });
     }
     if (val.visibility === "GROUP_ONLY" && !val.groupId) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         path: ["visibility"],
         message: "Group-only events must belong to a Group",
       });
@@ -84,7 +84,7 @@ export const updateEventSchema = z
     if (val.startsAt && val.endsAt) {
       if (new Date(val.endsAt).getTime() <= new Date(val.startsAt).getTime()) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: "custom",
           path: ["endsAt"],
           message: "Event end time must be after start time",
         });
@@ -94,7 +94,7 @@ export const updateEventSchema = z
     const hasLng = val.venueLng !== undefined && val.venueLng !== null;
     if (hasLat !== hasLng) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         path: ["venueLat"],
         message: "Both latitude and longitude are required when pinning a venue",
       });
@@ -112,9 +112,7 @@ export const guestRegisterSchema = z.object({
   attendeeOrg: z.string().trim().max(120).default(""),
   attendeePhone: z.string().trim().min(7, "Contact number is required").max(30),
   ra10173Consent: z.literal(true, {
-    errorMap: () => ({
-      message: "Philippine Data Privacy Act (RA 10173) consent is required",
-    }),
+    error: "Philippine Data Privacy Act (RA 10173) consent is required",
   }),
   website: z.string().max(0).optional(), // Honeypot field
 });
@@ -133,7 +131,7 @@ export const createGatePassSchema = z
   .superRefine((val, ctx) => {
     if (new Date(val.validUntil).getTime() <= new Date(val.validFrom).getTime()) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         path: ["validUntil"],
         message: "Gate pass expiry must be after start time",
       });
