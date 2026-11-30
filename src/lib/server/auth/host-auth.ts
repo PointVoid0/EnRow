@@ -31,7 +31,15 @@ export async function requireEventHost(eventId: string): Promise<HostEventAuth> 
     return { ok: false, status: 404, error: "Event not found" };
   }
 
-  if (eventRow.host_id !== user.id) {
+  if (eventRow.group_id) {
+    const { data: canManage } = await admin.rpc("can_manage_event", {
+      p_event_id: eventRow.id,
+      p_user_id: user.id,
+    });
+    if (!canManage) {
+      return { ok: false, status: 403, error: "Only the event host or group admin can perform this action" };
+    }
+  } else if (eventRow.host_id !== user.id) {
     return { ok: false, status: 403, error: "Only the event host can perform this action" };
   }
 
@@ -85,11 +93,23 @@ export async function requireEventHostForTicket(
 
   const { data: eventRow } = await admin
     .from("events")
-    .select("id, host_id, status")
+    .select("id, host_id, group_id, status")
     .eq("id", ticketRow.event_id)
     .maybeSingle();
 
-  if (!eventRow || eventRow.host_id !== user.id) {
+  if (!eventRow) {
+    return { ok: false, status: 403, error: "Only the event host can perform this action" };
+  }
+
+  if (eventRow.group_id) {
+    const { data: canManage } = await admin.rpc("can_manage_event", {
+      p_event_id: eventRow.id,
+      p_user_id: user.id,
+    });
+    if (!canManage) {
+      return { ok: false, status: 403, error: "Only the event host or group admin can perform this action" };
+    }
+  } else if (eventRow.host_id !== user.id) {
     return { ok: false, status: 403, error: "Only the event host can perform this action" };
   }
 

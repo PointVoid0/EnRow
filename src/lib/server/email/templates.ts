@@ -178,3 +178,26 @@ export function renderEventNoticeEmail(params: {
   const text = `${headline}: ${params.event.title}.`;
   return { subject, html, text };
 }
+
+export function renderGroupInviteEmail(params: {
+  groupName: string;
+  invitedRole: string;
+  joinUrl: string;
+  signupUrl: string;
+}): { subject: string; html: string; text: string } {
+  const subject = `You're invited to join ${params.groupName} on EnRow`;
+  const html = wrapEmailLayout(
+    subject,
+    `
+    <h1 style="margin:0 0 12px;font-size:20px;color:#0F172A;">Invitation to join ${escapeHtml(params.groupName)}</h1>
+    <p style="margin:0 0 12px;color:#334155;font-size:15px;">You have been invited as <strong>${escapeHtml(params.invitedRole)}</strong> to collaborate on EnRow.</p>
+    <p style="margin:0 0 12px;color:#334155;font-size:14px;">Create an account with this email address or sign in to accept the invitation in your Groups workspace.</p>
+    <p style="margin:20px 0;">
+      <a href="${escapeHtml(params.signupUrl)}" style="display:inline-block;background:#1D4ED8;color:#FFFFFF;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:8px;">Accept on EnRow</a>
+    </p>
+    <p style="margin:0;font-size:13px;color:#64748B;">Or open: <a href="${escapeHtml(params.joinUrl)}" style="color:#1D4ED8;">${escapeHtml(params.joinUrl)}</a></p>
+  `,
+  );
+  const text = `You're invited to join ${params.groupName} as ${params.invitedRole} on EnRow.\nCreate an account or sign in with this email to accept: ${params.signupUrl}`;
+  return { subject, html, text };
+}

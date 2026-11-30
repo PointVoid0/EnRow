@@ -27,7 +27,6 @@ export async function DELETE(
     .from("events")
     .select("id")
     .eq("id", eventParsed.data)
-    .eq("host_id", user.id)
     .maybeSingle();
 
   if (!eventRow) {

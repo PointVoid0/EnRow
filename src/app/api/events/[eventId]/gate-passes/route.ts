@@ -29,7 +29,6 @@ export async function POST(
     .from("events")
     .select("id, host_id")
     .eq("id", eventId)
-    .eq("host_id", user.id)
     .maybeSingle();
 
   if (!eventRow) {

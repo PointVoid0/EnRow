@@ -53,7 +53,6 @@ export async function PATCH(
     .from("events")
     .select("*")
     .eq("id", eventId)
-    .eq("host_id", user.id)
     .maybeSingle();
 
   if (existingErr || !existing) {
@@ -96,7 +95,6 @@ export async function PATCH(
       updated_at: new Date().toISOString(),
     })
     .eq("id", eventId)
-    .eq("host_id", user.id)
     .select()
     .single();
 

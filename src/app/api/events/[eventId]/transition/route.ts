@@ -45,7 +45,6 @@ export async function POST(
     .from("events")
     .select("id, status, host_id")
     .eq("id", eventId)
-    .eq("host_id", user.id)
     .maybeSingle();
 
   if (fetchErr || !existing) {
@@ -64,7 +63,6 @@ export async function POST(
     .from("events")
     .update({ status: toStatus, updated_at: new Date().toISOString() })
     .eq("id", eventId)
-    .eq("host_id", user.id)
     .select()
     .single();
 

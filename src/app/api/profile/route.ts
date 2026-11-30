@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getPublicEnv } from "@/lib/env";
+import { isOwnedPublicMediaUrl } from "@/lib/server/uploads/url-guard";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { updateProfileSchema } from "@/lib/validation/schemas";
 
@@ -73,24 +73,14 @@ export async function PATCH(request: Request) {
     );
   }
 
-  if (parsed.data.avatarUrl !== null) {
-    let validAvatarUrl = false;
-    try {
-      const expectedOrigin = new URL(getPublicEnv().NEXT_PUBLIC_SUPABASE_URL).origin;
-      const parsedUrl = new URL(parsed.data.avatarUrl);
-      validAvatarUrl =
-        parsedUrl.origin === expectedOrigin &&
-        !parsedUrl.pathname.includes("..") &&
-        parsedUrl.pathname.startsWith(`/storage/v1/object/public/public-media/avatars/${user.id}/`);
-    } catch {
-      validAvatarUrl = false;
-    }
-    if (!validAvatarUrl) {
-      return NextResponse.json(
-        { error: "Avatar URL must reference your EnRow public-media avatar upload." },
-        { status: 400 },
-      );
-    }
+  if (
+    parsed.data.avatarUrl !== null &&
+    !isOwnedPublicMediaUrl(parsed.data.avatarUrl, "avatars", user.id)
+  ) {
+    return NextResponse.json(
+      { error: "Avatar URL must reference your EnRow public-media avatar upload." },
+      { status: 400 },
+    );
   }
 
   const { data, error } = await supabase

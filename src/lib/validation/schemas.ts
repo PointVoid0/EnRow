@@ -17,7 +17,12 @@ const baseEventFields = {
     .max(80)
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug must use lowercase letters, numbers, and hyphens"),
   description: z.string().trim().max(4000).default(""),
-  visibility: z.enum(["PUBLIC", "UNLISTED"]).default("PUBLIC"),
+  visibility: z.enum(["PUBLIC", "UNLISTED", "GROUP_ONLY"]).default("PUBLIC"),
+  groupId: z.string().uuid().nullable().optional(),
+  bannerUrl: z
+    .union([z.string().trim().url().max(500), z.literal(""), z.null()])
+    .optional()
+    .transform((v) => (v === "" ? null : v)),
   requiresApproval: z.boolean().default(false),
   maxCapacity: z.number().int().positive().nullable().default(null),
   venueName: z.string().trim().min(2, "Venue name is required").max(160),
@@ -49,6 +54,13 @@ export const createEventSchema = z
         message: "Both latitude and longitude are required when pinning a venue",
       });
     }
+    if (val.visibility === "GROUP_ONLY" && !val.groupId) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["visibility"],
+        message: "Group-only events must belong to a Group",
+      });
+    }
   });
 
 export const updateEventSchema = z
@@ -56,6 +68,7 @@ export const updateEventSchema = z
     title: baseEventFields.title.optional(),
     description: baseEventFields.description.optional(),
     visibility: baseEventFields.visibility.optional(),
+    bannerUrl: baseEventFields.bannerUrl,
     requiresApproval: baseEventFields.requiresApproval.optional(),
     maxCapacity: baseEventFields.maxCapacity.optional(),
     venueName: baseEventFields.venueName.optional(),
@@ -206,4 +219,79 @@ export const updateProfileSchema = z.object({
     .transform((v) => (v === "" || v === undefined ? null : v)),
   showEventsAttended: z.boolean(),
   showGroupsJoined: z.boolean(),
+});
+
+export const groupSlugSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .min(3, "Group slug must be at least 3 characters")
+  .max(80)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug must use lowercase letters, numbers, and hyphens");
+
+export const joinCodeSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^GRP-[A-Z0-9]{4}-[A-Z0-9]{4}$/, "Join code must match GRP-XXXX-XXXX");
+
+export const createGroupSchema = z.object({
+  name: z.string().trim().min(2, "Group name is required").max(120),
+  slug: groupSlugSchema,
+  description: z.string().trim().max(2000).default(""),
+  avatarUrl: z
+    .union([z.string().trim().url().max(500), z.literal(""), z.null()])
+    .optional()
+    .transform((v) => (v === "" || v === undefined ? null : v)),
+  maxMembers: z.number().int().positive().max(10000).nullable().default(null),
+  joinMode: z.enum(["INSTANT", "APPROVAL_REQUIRED"]).default("APPROVAL_REQUIRED"),
+});
+
+export const updateGroupSchema = z.object({
+  name: z.string().trim().min(2, "Group name is required").max(120).optional(),
+  description: z.string().trim().max(2000).optional(),
+  avatarUrl: z
+    .union([z.string().trim().url().max(500), z.literal(""), z.null()])
+    .optional()
+    .transform((v) => (v === "" ? null : v)),
+  maxMembers: z.number().int().positive().max(10000).nullable().optional(),
+  joinMode: z.enum(["INSTANT", "APPROVAL_REQUIRED"]).optional(),
+  rotateJoinCode: z.boolean().optional(),
+});
+
+export const createGroupInviteSchema = z.discriminatedUnion("mode", [
+  z.object({
+    mode: z.literal("username"),
+    username: z
+      .string()
+      .trim()
+      .transform((v) => v.replace(/^@/, "").toLowerCase())
+      .pipe(usernameSchema),
+    invitedRole: z.enum(["ADMIN", "STAFF", "MEMBER"]).default("MEMBER"),
+  }),
+  z.object({
+    mode: z.literal("email"),
+    email: z.string().trim().toLowerCase().email("Valid email address is required").max(255),
+    invitedRole: z.enum(["ADMIN", "STAFF", "MEMBER"]).default("MEMBER"),
+  }),
+]);
+
+export const updateGroupMemberRoleSchema = z.object({
+  role: z.enum(["ADMIN", "STAFF", "MEMBER"]),
+});
+
+export const transferOwnershipSchema = z.object({
+  newOwnerId: z.string().uuid(),
+});
+
+export const joinByCodeSchema = z.object({
+  joinCode: joinCodeSchema,
+});
+
+export const addEventScannerSchema = z.object({
+  username: z
+    .string()
+    .trim()
+    .transform((v) => v.replace(/^@/, "").toLowerCase())
+    .pipe(usernameSchema),
 });
