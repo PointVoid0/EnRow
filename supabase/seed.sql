@@ -27,7 +27,24 @@ VALUES (
   crypt('EnRowLocalDevPass2026!', gen_salt('bf')),
   now(),
   '{"provider":"email","providers":["email"]}',
-  '{"full_name":"Alex Rivera (Sample Org)"}',
+  '{"full_name":"Alex Rivera (Sample Org)","username":"alex_rivera"}',
+  now(),
+  now(),
+  '',
+  '',
+  '',
+  ''
+),
+(
+  '00000000-0000-0000-0000-000000000000',
+  '11111111-1111-4111-8111-111111111112',
+  'authenticated',
+  'authenticated',
+  'attendee@example.com',
+  crypt('EnRowLocalDevPass2026!', gen_salt('bf')),
+  now(),
+  '{"provider":"email","providers":["email"]}',
+  '{"full_name":"Maria Santos","username":"maria_santos"}',
   now(),
   now(),
   '',
@@ -36,6 +53,16 @@ VALUES (
   ''
 )
 ON CONFLICT (id) DO NOTHING;
+
+UPDATE public.profiles
+SET username = 'alex_rivera'
+WHERE id = '11111111-1111-4111-8111-111111111111'
+  AND username IS NULL;
+
+UPDATE public.profiles
+SET username = 'maria_santos'
+WHERE id = '11111111-1111-4111-8111-111111111112'
+  AND username IS NULL;
 
 INSERT INTO public.events (
   id,
@@ -105,5 +132,123 @@ VALUES
     30,
     1,
     true
+  )
+ON CONFLICT (id) DO NOTHING;
+
+-- Phase 2A Demo Past Event + Seeded Wallet Tickets for @maria_santos (attendee@example.com)
+INSERT INTO public.events (
+  id,
+  slug,
+  host_id,
+  title,
+  description,
+  status,
+  visibility,
+  requires_approval,
+  max_capacity,
+  venue_name,
+  venue_address,
+  venue_lat,
+  venue_lng,
+  timezone,
+  starts_at,
+  ends_at
+)
+VALUES (
+  '22222222-2222-4222-8222-222222222223',
+  'campus-hackathon-2025',
+  '11111111-1111-4111-8111-111111111111',
+  'Metro Campus Civic Hackathon 2025',
+  'Completed annual student builder showcase (fictional Phase 2A wallet history demo).',
+  'COMPLETED',
+  'PUBLIC',
+  false,
+  100,
+  'Engineering Innovation Wing',
+  '100 Sample University Ave, Quezon City, Metro Manila',
+  14.6542,
+  121.0691,
+  'Asia/Manila',
+  now() - interval '30 days',
+  now() - interval '29 days 18 hours'
+)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.ticket_tiers (
+  id,
+  event_id,
+  name,
+  description,
+  price_centavos,
+  max_capacity,
+  sort_order,
+  is_active
+)
+VALUES (
+  '33333333-3333-4333-8333-333333333333',
+  '22222222-2222-4222-8222-222222222223',
+  'Participant Pass',
+  'Completed hackathon entry pass',
+  0,
+  100,
+  0,
+  true
+)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.tickets (
+  id,
+  ticket_code,
+  event_id,
+  tier_id,
+  user_id,
+  attendee_name,
+  attendee_email,
+  attendee_org,
+  attendee_phone,
+  ra10173_consent_at,
+  status,
+  payment_method,
+  qr_version,
+  email_status,
+  checked_in_at,
+  checked_in_by_label
+)
+VALUES
+  (
+    '44444444-4444-4444-8444-444444444441',
+    'ENR-WLT1-2026',
+    '22222222-2222-4222-8222-222222222222',
+    '33333333-3333-4333-8333-333333333331',
+    '11111111-1111-4111-8111-111111111112',
+    'Maria Santos',
+    'attendee@example.com',
+    'Sample CS Society',
+    '09170000222',
+    now(),
+    'ISSUED',
+    'FREE',
+    1,
+    'SENT',
+    NULL,
+    NULL
+  ),
+  (
+    '44444444-4444-4444-8444-444444444442',
+    'ENR-PAST-2025',
+    '22222222-2222-4222-8222-222222222223',
+    '33333333-3333-4333-8333-333333333333',
+    '11111111-1111-4111-8111-111111111112',
+    'Maria Santos',
+    'attendee@example.com',
+    'Sample CS Society',
+    '09170000222',
+    now() - interval '31 days',
+    'CHECKED_IN',
+    'FREE',
+    1,
+    'SENT',
+    now() - interval '30 days',
+    'Gate 1 - Alex'
   )
 ON CONFLICT (id) DO NOTHING;

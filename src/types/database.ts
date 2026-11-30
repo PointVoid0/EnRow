@@ -1,3 +1,4 @@
+
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
 export type Database = {
@@ -102,14 +103,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"email": string,"full_name": string,"id": string,"updated_at": string
+                    "avatar_url": string | null,"created_at": string,"email": string,"full_name": string,"id": string,"show_events_attended": boolean,"show_groups_joined": boolean,"updated_at": string,"username": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"email": string,"full_name": string,"id": string,"updated_at"?: string
+                    "avatar_url"?: string | null,"created_at"?: string,"email": string,"full_name": string,"id": string,"show_events_attended"?: boolean,"show_groups_joined"?: boolean,"updated_at"?: string,"username"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"email"?: string,"full_name"?: string,"id"?: string,"updated_at"?: string
+                    "avatar_url"?: string | null,"created_at"?: string,"email"?: string,"full_name"?: string,"id"?: string,"show_events_attended"?: boolean,"show_groups_joined"?: boolean,"updated_at"?: string,"username"?: string | null
                   }
                   Relationships: [
                     
@@ -251,8 +252,17 @@ isOneToOne: false
 "get_event_availability":
 { Args: { "p_event_id": string }; Returns: Json
                            },
+"get_public_profile":
+{ Args: { "p_username": string }; Returns: Json
+                           },
+"link_verified_guest_tickets":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "reserve_ticket_seat":
 { Args: { "p_attendee_email": string,"p_attendee_name": string,"p_attendee_org": string,"p_attendee_phone": string,"p_event_id": string,"p_ra10173_consent_at": string,"p_ticket_code": string,"p_tier_id": string,"p_user_id"?: string }; Returns: Json
+                           },
+"search_public_directory":
+{ Args: { "p_limit"?: number,"p_query": string }; Returns: Json
                            }
           }
           Enums: {
