@@ -17,3 +17,12 @@ paths = [
 regexes = [
   '''previous-secret-key-with-at-least-32-chars'''
 ]
+
+[[allowlists]]
+description = "Allow literal breached password blocklist entry in password-policy.ts"
+paths = [
+  '''^src/lib/server/auth/password-policy\.ts$'''
+]
+regexes = [
+  '''qwerty123456'''
+]
