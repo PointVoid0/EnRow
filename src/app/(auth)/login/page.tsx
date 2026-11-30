@@ -32,7 +32,17 @@ function LoginForm() {
         setError(signInError.message);
         return;
       }
-      router.push("/dashboard");
+      try {
+        await supabase.rpc("link_verified_guest_tickets");
+      } catch {
+        // Non-blocking best-effort retroactive ticket link
+      }
+      const nextParam = searchParams.get("next");
+      const safeNext =
+        nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//")
+          ? nextParam
+          : "/dashboard";
+      router.push(safeNext);
       router.refresh();
     } finally {
       setLoading(false);
