@@ -29,6 +29,7 @@ async function loadTicketForEmail(ticketId: string) {
       rejection_reason,
       events!inner (
         id,
+        status,
         title,
         starts_at,
         ends_at,
@@ -62,6 +63,7 @@ async function loadTicketForEmail(ticketId: string) {
     ticket: data,
     event: {
       id: eventRow.id,
+      status: eventRow.status,
       title: eventRow.title,
       startsAt: eventRow.starts_at,
       endsAt: eventRow.ends_at,
@@ -93,7 +95,12 @@ async function markEmailResult(
 export async function dispatchTicketIssuedEmail(ticketId: string): Promise<void> {
   try {
     const loaded = await loadTicketForEmail(ticketId);
-    if (!loaded || loaded.ticket.status !== "ISSUED") {
+    if (
+      !loaded ||
+      loaded.ticket.status !== "ISSUED" ||
+      loaded.event.status === "CANCELLED" ||
+      loaded.event.status === "COMPLETED"
+    ) {
       return;
     }
 

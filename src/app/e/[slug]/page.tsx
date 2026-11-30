@@ -41,7 +41,10 @@ export default async function PublicEventPage({
   } | null;
 
   const tiers = availability?.tiers ?? [];
-  const isSoldOut = availability?.is_sold_out ?? false;
+  const allTiersFull =
+    tiers.length > 0 &&
+    tiers.every((t) => t.remaining_seats !== null && t.remaining_seats <= 0);
+  const isSoldOut = (availability?.is_sold_out ?? false) || allTiersFull;
   const schedule = formatEventTimeRange(
     eventRow.starts_at,
     eventRow.ends_at,

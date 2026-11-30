@@ -80,21 +80,27 @@ export function GatePassManager({
       setLabel("");
       setToast({ msg: "Gate pass created. Copy the PIN now—it will not be shown again.", tone: "success" });
       router.refresh();
+    } catch {
+      setToast({ msg: "Network error while creating gate pass.", tone: "error" });
     } finally {
       setCreating(false);
     }
   }
 
   async function handleRevoke(passId: string) {
-    const res = await fetch(`/api/events/${eventId}/gate-passes/${passId}`, {
-      method: "DELETE",
-    });
-    if (!res.ok) {
-      setToast({ msg: "Failed to revoke gate pass", tone: "error" });
-      return;
+    try {
+      const res = await fetch(`/api/events/${eventId}/gate-passes/${passId}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        setToast({ msg: "Failed to revoke gate pass", tone: "error" });
+        return;
+      }
+      setToast({ msg: "Gate pass revoked immediately.", tone: "success" });
+      router.refresh();
+    } catch {
+      setToast({ msg: "Network error while revoking gate pass.", tone: "error" });
     }
-    setToast({ msg: "Gate pass revoked immediately.", tone: "success" });
-    router.refresh();
   }
 
   return (

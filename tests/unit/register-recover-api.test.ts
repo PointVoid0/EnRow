@@ -4,6 +4,7 @@ const {
   afterMock,
   afterPromises,
   rpcMock,
+  mockGetUser,
   dispatchIssuedMock,
   dispatchPendingMock,
   dispatchRecoveryMock,
@@ -18,6 +19,7 @@ const {
       afterPromises.push(Promise.resolve(cb()));
     }),
     rpcMock: vi.fn(),
+    mockGetUser: vi.fn().mockResolvedValue({ data: { user: null } }),
     dispatchIssuedMock: vi.fn().mockResolvedValue(undefined),
     dispatchPendingMock: vi.fn().mockResolvedValue(undefined),
     dispatchRecoveryMock: vi.fn().mockResolvedValue(undefined),
@@ -68,7 +70,7 @@ vi.mock("@/lib/supabase/admin", () => ({
 
 vi.mock("@/lib/supabase/server", () => ({
   createServerSupabaseClient: async () => ({
-    auth: { getUser: async () => ({ data: { user: null } }) },
+    auth: { getUser: mockGetUser },
   }),
 }));
 
@@ -189,5 +191,45 @@ describe("Guest Registration & Strict Anti-Enumeration Recovery APIs", () => {
     expect(res2.status).toBe(200);
     await Promise.all(afterPromises);
     expect(dispatchRecoveryMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("omits logged-in session user_id when registering a different attendee email", async () => {
+    mockGetUser.mockResolvedValue({
+      data: {
+        user: { id: "11111111-1111-4111-8111-111111111111", email: "organizer@example.com" },
+      },
+    });
+    rpcMock.mockResolvedValueOnce({
+      data: {
+        outcome: "CREATED",
+        ticket_id: "44444444-4444-4444-8444-444444444444",
+        ticket_code: "ENR-8F3K-29QW",
+        status: "ISSUED",
+      },
+      error: null,
+    });
+
+    await registerPost(
+      new Request(`http://localhost:3000/api/events/${eventId}/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-forwarded-for": "10.0.0.5" },
+        body: JSON.stringify({
+          tierId,
+          attendeeName: "Juan Dela Cruz",
+          attendeeEmail: "juan@example.com",
+          attendeeOrg: "Sample Org",
+          attendeePhone: "09171234567",
+          ra10173Consent: true,
+        }),
+      }),
+      { params: Promise.resolve({ eventId }) },
+    );
+
+    expect(rpcMock).toHaveBeenCalledWith(
+      "reserve_ticket_seat",
+      expect.objectContaining({
+        p_user_id: undefined,
+      }),
+    );
   });
 });

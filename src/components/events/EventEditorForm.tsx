@@ -49,6 +49,7 @@ export function EventEditorForm({ initialEvent }: { initialEvent?: EditableEvent
 
   const [title, setTitle] = useState(initialEvent?.title ?? "");
   const [slug, setSlug] = useState(initialEvent?.slug ?? "");
+  const [slugTouched, setSlugTouched] = useState(Boolean(initialEvent?.slug));
   const [description, setDescription] = useState(initialEvent?.description ?? "");
   const [visibility, setVisibility] = useState<"PUBLIC" | "UNLISTED">(
     initialEvent?.visibility ?? "PUBLIC",
@@ -72,6 +73,7 @@ export function EventEditorForm({ initialEvent }: { initialEvent?: EditableEvent
   );
 
   const [saving, setSaving] = useState(false);
+  const [transitioning, setTransitioning] = useState(false);
   const [toast, setToast] = useState<{ msg: string; tone: "success" | "error" } | null>(null);
 
   async function handleSave(e: React.FormEvent) {
@@ -142,25 +144,34 @@ export function EventEditorForm({ initialEvent }: { initialEvent?: EditableEvent
         setToast({ msg: "Event saved.", tone: "success" });
         router.refresh();
       }
+    } catch {
+      setToast({ msg: "Network error while saving event. Please try again.", tone: "error" });
     } finally {
       setSaving(false);
     }
   }
 
   async function handleTransition(toStatus: EventStatus) {
-    if (!initialEvent) return;
-    const res = await fetch(`/api/events/${initialEvent.id}/transition`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ toStatus }),
-    });
-    const json = (await res.json()) as { error?: string };
-    if (!res.ok) {
-      setToast({ msg: json.error ?? "Status update failed", tone: "error" });
-      return;
+    if (!initialEvent || transitioning) return;
+    setTransitioning(true);
+    try {
+      const res = await fetch(`/api/events/${initialEvent.id}/transition`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ toStatus }),
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setToast({ msg: json.error ?? "Status update failed", tone: "error" });
+        return;
+      }
+      setToast({ msg: `Event moved to ${toStatus.replace("_", " ")}.`, tone: "success" });
+      router.refresh();
+    } catch {
+      setToast({ msg: "Network error updating event status.", tone: "error" });
+    } finally {
+      setTransitioning(false);
     }
-    setToast({ msg: `Event moved to ${toStatus.replace("_", " ")}.`, tone: "success" });
-    router.refresh();
   }
 
   const allowedTransitions = initialEvent
@@ -191,6 +202,7 @@ export function EventEditorForm({ initialEvent }: { initialEvent?: EditableEvent
                 key={nextStatus}
                 size="sm"
                 variant={nextStatus === "CANCELLED" ? "danger" : "secondary"}
+                disabled={transitioning}
                 onClick={() => void handleTransition(nextStatus)}
               >
                 {nextStatus === "PUBLISHED"
@@ -224,7 +236,7 @@ export function EventEditorForm({ initialEvent }: { initialEvent?: EditableEvent
               onChange={(e) => {
                 const v = e.target.value;
                 setTitle(v);
-                if (!isEdit && !slug) {
+                if (!isEdit && !slugTouched) {
                   setSlug(
                     v
                       .toLowerCase()
@@ -249,7 +261,10 @@ export function EventEditorForm({ initialEvent }: { initialEvent?: EditableEvent
               required
               disabled={isEdit}
               value={slug}
-              onChange={(e) => setSlug(e.target.value)}
+              onChange={(e) => {
+                setSlugTouched(e.target.value.length > 0);
+                setSlug(e.target.value);
+              }}
               placeholder="cs-week-tech-summit-2026"
               className="mt-1.5 w-full rounded-lg border border-border bg-surface px-3.5 py-2 font-mono text-sm text-ink disabled:bg-subtle outline-none focus:border-accent"
             />

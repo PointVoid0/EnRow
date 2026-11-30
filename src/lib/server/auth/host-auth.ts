@@ -50,7 +50,14 @@ export async function requireEventHost(eventId: string): Promise<HostEventAuth> 
 }
 
 export type HostTicketAuth =
-  | { ok: true; userId: string; actorLabel: string; eventId: string; ticket: TicketRow }
+  | {
+      ok: true;
+      userId: string;
+      actorLabel: string;
+      eventId: string;
+      eventStatus: EventRow["status"];
+      ticket: TicketRow;
+    }
   | { ok: false; status: 401 | 403 | 404; error: string };
 
 export async function requireEventHostForTicket(
@@ -78,7 +85,7 @@ export async function requireEventHostForTicket(
 
   const { data: eventRow } = await admin
     .from("events")
-    .select("id, host_id")
+    .select("id, host_id, status")
     .eq("id", ticketRow.event_id)
     .maybeSingle();
 
@@ -97,6 +104,7 @@ export async function requireEventHostForTicket(
     userId: user.id,
     actorLabel: profile?.full_name ?? user.email ?? "Event Host",
     eventId: ticketRow.event_id,
+    eventStatus: eventRow.status,
     ticket: ticketRow,
   };
 }

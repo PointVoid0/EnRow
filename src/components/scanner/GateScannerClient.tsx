@@ -40,6 +40,21 @@ interface LookupRow {
 
 const DEBOUNCE_WINDOW_MS = 2500;
 
+function formatRedHeadline(code: string): string {
+  switch (code) {
+    case "WRONG_EVENT":
+      return "WRONG EVENT — REJECTED";
+    case "EVENT_NOT_OPEN_FOR_CHECKIN":
+      return "EVENT CLOSED OR CANCELLED";
+    case "NOT_ISSUED":
+      return "TICKET NOT ISSUED / VOID";
+    case "NETWORK_ERROR":
+      return "NETWORK ERROR — RETRY";
+    default:
+      return "INVALID OR TAMPERED";
+  }
+}
+
 export function GateScannerClient({
   eventId,
   eventTitle,
@@ -56,6 +71,7 @@ export function GateScannerClient({
   testOnlySimulateQr?: (trigger: (payload: string) => void) => ReactNode;
 }) {
   const [cameraActive, setCameraActive] = useState(false);
+  const [cameraStarting, setCameraStarting] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [checkedInCount, setCheckedInCount] = useState(initialCheckedIn);
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
@@ -66,6 +82,7 @@ export function GateScannerClient({
   const [lookupQuery, setLookupQuery] = useState("");
   const [lookupRows, setLookupRows] = useState<LookupRow[]>([]);
   const [lookupLoading, setLookupLoading] = useState(false);
+  const [lookupError, setLookupError] = useState<string | null>(null);
 
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const lastDecodedRef = useRef<{ payload: string; at: number } | null>(null);
@@ -131,6 +148,8 @@ export function GateScannerClient({
   );
 
   async function startCamera() {
+    if (cameraStarting || cameraActive) return;
+    setCameraStarting(true);
     setCameraError(null);
     try {
       const qr = new Html5Qrcode("enrow-qr-reader");
@@ -143,10 +162,13 @@ export function GateScannerClient({
       );
       setCameraActive(true);
     } catch {
+      scannerRef.current = null;
       setCameraError(
         "Camera permission denied or unavailable. Use the ticket code fallback below.",
       );
       setCameraActive(false);
+    } finally {
+      setCameraStarting(false);
     }
   }
 
@@ -182,6 +204,7 @@ export function GateScannerClient({
 
   async function runLookup(query: string) {
     setLookupQuery(query);
+    setLookupError(null);
     if (query.trim().length < 2) {
       setLookupRows([]);
       return;
@@ -191,9 +214,14 @@ export function GateScannerClient({
       const res = await fetch(
         `/api/events/${eventId}/scanner-lookup?q=${encodeURIComponent(query.trim())}`,
       );
-      if (!res.ok) return;
+      if (!res.ok) {
+        setLookupError("Unable to search attendees right now.");
+        return;
+      }
       const json = (await res.json()) as { results: LookupRow[] };
       setLookupRows(json.results ?? []);
+    } catch {
+      setLookupError("Network error during attendee lookup.");
     } finally {
       setLookupLoading(false);
     }
@@ -246,11 +274,12 @@ export function GateScannerClient({
             ) : (
               <button
                 type="button"
+                disabled={cameraStarting}
                 onClick={startCamera}
-                className="enrow-pressable flex flex-1 items-center justify-center gap-2 rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-white hover:bg-accent-hover"
+                className="enrow-pressable flex flex-1 items-center justify-center gap-2 rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-60"
               >
                 <Camera className="h-4 w-4" />
-                Start camera
+                {cameraStarting ? "Starting camera..." : "Start camera"}
               </button>
             )}
           </div>
@@ -286,7 +315,7 @@ export function GateScannerClient({
                     ? "VALID — CHECKED IN"
                     : scanResult.state === "YELLOW"
                       ? "ALREADY CHECKED IN"
-                      : "INVALID OR TAMPERED"}
+                      : formatRedHeadline(scanResult.code)}
                 </p>
 
                 {scanResult.ticket ? (
@@ -383,7 +412,8 @@ export function GateScannerClient({
             />
             <div className="mt-3 max-h-64 space-y-2 overflow-y-auto">
               {lookupLoading && <p className="text-xs text-slate-400">Searching...</p>}
-              {!lookupLoading && lookupQuery.trim().length >= 2 && lookupRows.length === 0 && (
+              {lookupError && <p className="text-xs text-red-300">{lookupError}</p>}
+              {!lookupLoading && !lookupError && lookupQuery.trim().length >= 2 && lookupRows.length === 0 && (
                 <p className="text-xs text-slate-400">No matching attendees found.</p>
               )}
               {lookupRows.map((row) => (

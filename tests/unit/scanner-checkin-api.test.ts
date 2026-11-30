@@ -5,6 +5,7 @@ const {
   rpcMock,
   verifyQrMock,
   ticketLookupByCodeMock,
+  scannerLookupOrMock,
   scannerLookupTicketsMock,
   gatePassSelectMock,
   gatePassUpdateMock,
@@ -15,6 +16,7 @@ const {
   rpcMock: vi.fn(),
   verifyQrMock: vi.fn(),
   ticketLookupByCodeMock: vi.fn(),
+  scannerLookupOrMock: vi.fn(),
   scannerLookupTicketsMock: vi.fn(),
   gatePassSelectMock: vi.fn(),
   gatePassUpdateMock: vi.fn().mockResolvedValue({ error: null }),
@@ -50,11 +52,14 @@ vi.mock("@/lib/supabase/admin", () => ({
               // scanner-lookup query
               return {
                 eq: () => ({
-                  or: () => ({
-                    order: () => ({
-                      limit: scannerLookupTicketsMock,
-                    }),
-                  }),
+                  or: (clause: string) => {
+                    scannerLookupOrMock(clause);
+                    return {
+                      order: () => ({
+                        limit: scannerLookupTicketsMock,
+                      }),
+                    };
+                  },
                 }),
               };
             }
@@ -256,5 +261,30 @@ describe("Gate Pass Unlock, Anti-BOLA Check-In & Masked Scanner Lookup", () => {
       checkedInAt: null,
     });
     expect(JSON.stringify(json)).not.toContain("ENR-8F3K-29QW");
+    expect(scannerLookupOrMock).toHaveBeenCalledWith(
+      "attendee_name.ilike.%Maria%,attendee_org.ilike.%Maria%",
+    );
+    expect(scannerLookupOrMock.mock.calls[0]?.[0]).not.toContain("ticket_code.ilike");
+  });
+
+  it("strips Postgres LIKE wildcards including underscores from scanner-lookup queries", async () => {
+    authorizeMock.mockResolvedValue({
+      ok: true,
+      actorUserId: null,
+      actorLabel: "Gate 1 - Maria",
+      role: "GATE_PASS",
+    });
+    scannerLookupTicketsMock.mockResolvedValue({ data: [], error: null });
+
+    const res = await scannerLookupGet(
+      new Request(`http://localhost:3000/api/events/${eventId}/scanner-lookup?q=ENR-____`),
+      { params: Promise.resolve({ eventId }) },
+    );
+    const json = await res.json();
+    expect(res.status).toBe(200);
+    expect(json.results).toEqual([]);
+    expect(scannerLookupOrMock).toHaveBeenCalledWith(
+      "attendee_name.ilike.%ENR-%,attendee_org.ilike.%ENR-%",
+    );
   });
 });

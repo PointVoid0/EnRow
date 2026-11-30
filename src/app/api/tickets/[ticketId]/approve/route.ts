@@ -22,6 +22,13 @@ export async function POST(
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
 
+  if (auth.eventStatus === "CANCELLED" || auth.eventStatus === "COMPLETED") {
+    return NextResponse.json(
+      { error: `Cannot approve tickets for a ${auth.eventStatus.toLowerCase()} event` },
+      { status: 409 },
+    );
+  }
+
   const admin = createAdminSupabaseClient();
   const { data: updated, error } = await admin
     .from("tickets")

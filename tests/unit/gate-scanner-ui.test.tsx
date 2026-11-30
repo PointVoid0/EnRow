@@ -204,4 +204,45 @@ describe("Mobile Gate Scanner UI (3-State, Debounce & Code Fallback)", () => {
     });
     expect(document.getElementById("mock-qr-video")).toBeInTheDocument();
   });
+
+  it("displays specific operator copy for WRONG_EVENT and EVENT_NOT_OPEN_FOR_CHECKIN RED outcomes", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ state: "RED", code: "WRONG_EVENT" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ state: "RED", code: "EVENT_NOT_OPEN_FOR_CHECKIN" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      );
+
+    render(
+      <GateScannerClient
+        eventId={eventId}
+        eventTitle="Metro Campus Tech Summit 2026"
+        initialCheckedIn={0}
+        totalIssued={10}
+        actorLabel="Gate 1 - Maria"
+      />,
+    );
+
+    const codeInput = screen.getByLabelText(/fallback ticket code/i);
+    const verifyBtn = screen.getByRole("button", { name: /verify code/i });
+
+    fireEvent.change(codeInput, { target: { value: "ENR-AAA1-BBB1" } });
+    fireEvent.click(verifyBtn);
+    await waitFor(() => {
+      expect(screen.getByText(/wrong event/i)).toBeInTheDocument();
+    });
+
+    fireEvent.change(codeInput, { target: { value: "ENR-AAA1-BBB2" } });
+    fireEvent.click(verifyBtn);
+    await waitFor(() => {
+      expect(screen.getByText(/event closed or cancelled/i)).toBeInTheDocument();
+    });
+  });
 });

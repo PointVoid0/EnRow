@@ -70,6 +70,7 @@ vi.mock("@/lib/supabase/admin", () => ({
 
 import { GET as exportCsvGet } from "@/app/api/events/[eventId]/export.csv/route";
 import { POST as approvePost } from "@/app/api/tickets/[ticketId]/approve/route";
+import { POST as resendPost } from "@/app/api/tickets/[ticketId]/resend/route";
 import { POST as undoCheckinPost } from "@/app/api/tickets/[ticketId]/undo-checkin/route";
 
 describe("Admin Gate-Day Recovery & CSV Export APIs", () => {
@@ -108,6 +109,7 @@ describe("Admin Gate-Day Recovery & CSV Export APIs", () => {
       userId: hostId,
       actorLabel: "Alex Rivera",
       eventId,
+      eventStatus: "PUBLISHED",
       ticket: { id: ticketId, status: "PENDING_APPROVAL", event_id: eventId },
     });
     ticketsUpdateMock.mockResolvedValue({
@@ -124,12 +126,47 @@ describe("Admin Gate-Day Recovery & CSV Export APIs", () => {
     expect(dispatchIssuedMock).toHaveBeenCalledWith(ticketId);
   });
 
+  it("blocks approve and resend with 409 when event is CANCELLED or COMPLETED", async () => {
+    requireHostForTicketMock.mockResolvedValueOnce({
+      ok: true,
+      userId: hostId,
+      actorLabel: "Alex Rivera",
+      eventId,
+      eventStatus: "CANCELLED",
+      ticket: { id: ticketId, status: "PENDING_APPROVAL", event_id: eventId },
+    });
+
+    const approveCancelled = await approvePost(
+      new Request(`http://localhost:3000/api/tickets/${ticketId}/approve`, { method: "POST" }),
+      { params: Promise.resolve({ ticketId }) },
+    );
+    expect(approveCancelled.status).toBe(409);
+    expect(dispatchIssuedMock).not.toHaveBeenCalled();
+
+    requireHostForTicketMock.mockResolvedValueOnce({
+      ok: true,
+      userId: hostId,
+      actorLabel: "Alex Rivera",
+      eventId,
+      eventStatus: "COMPLETED",
+      ticket: { id: ticketId, status: "ISSUED", event_id: eventId },
+    });
+
+    const resendCompleted = await resendPost(
+      new Request(`http://localhost:3000/api/tickets/${ticketId}/resend`, { method: "POST" }),
+      { params: Promise.resolve({ ticketId }) },
+    );
+    expect(resendCompleted.status).toBe(409);
+    expect(dispatchIssuedMock).not.toHaveBeenCalled();
+  });
+
   it("requires non-empty audit reason on undo-checkin", async () => {
     requireHostForTicketMock.mockResolvedValue({
       ok: true,
       userId: hostId,
       actorLabel: "Alex Rivera",
       eventId,
+      eventStatus: "PUBLISHED",
       ticket: { id: ticketId, status: "CHECKED_IN", event_id: eventId },
     });
 

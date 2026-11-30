@@ -96,6 +96,10 @@ export async function POST(
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  const matchingUserId =
+    user?.email && user.email.toLowerCase() === input.attendeeEmail.trim().toLowerCase()
+      ? user.id
+      : undefined;
 
   const admin = createAdminSupabaseClient();
   const { data: rpcRaw, error: rpcErr } = await admin.rpc("reserve_ticket_seat", {
@@ -107,7 +111,7 @@ export async function POST(
     p_attendee_org: input.attendeeOrg,
     p_attendee_phone: input.attendeePhone,
     p_ra10173_consent_at: new Date().toISOString(),
-    p_user_id: user?.id ?? undefined,
+    p_user_id: matchingUserId,
   });
 
   if (rpcErr || !rpcRaw) {

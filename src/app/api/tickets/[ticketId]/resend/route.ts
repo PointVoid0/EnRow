@@ -22,6 +22,13 @@ export async function POST(
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
 
+  if (auth.eventStatus === "CANCELLED" || auth.eventStatus === "COMPLETED") {
+    return NextResponse.json(
+      { error: `Cannot resend QR tickets for a ${auth.eventStatus.toLowerCase()} event` },
+      { status: 409 },
+    );
+  }
+
   if (auth.ticket.status !== "ISSUED") {
     return NextResponse.json(
       { error: "Only ISSUED tickets can have their QR email resent" },

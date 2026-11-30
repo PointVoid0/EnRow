@@ -83,6 +83,9 @@ export function AttendeeCommandCenter({
       setToast({ msg: successMsg, tone: "success" });
       router.refresh();
       return true;
+    } catch {
+      setToast({ msg: "Network error — please try again.", tone: "error" });
+      return false;
     } finally {
       setBusyId(null);
     }

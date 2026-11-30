@@ -24,7 +24,7 @@ export async function GET(
 
   const { searchParams } = new URL(request.url);
   const rawQuery = (searchParams.get("q") ?? "").trim();
-  const safeQuery = rawQuery.replace(/[,()%*\\]/g, "").slice(0, 80);
+  const safeQuery = rawQuery.replace(/[,()%*_\\]/g, "").slice(0, 80);
 
   if (safeQuery.length < 2) {
     return NextResponse.json({ results: [] }, { status: 200 });
@@ -46,7 +46,7 @@ export async function GET(
     `,
     )
     .eq("event_id", eventId)
-    .or(`attendee_name.ilike.${pattern},attendee_org.ilike.${pattern},ticket_code.ilike.${pattern}`)
+    .or(`attendee_name.ilike.${pattern},attendee_org.ilike.${pattern}`)
     .order("attendee_name", { ascending: true })
     .limit(25);
 

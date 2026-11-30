@@ -1,14 +1,31 @@
 export type ScannerState = "GREEN" | "YELLOW" | "RED";
 
-export function playScannerTone(state: ScannerState): void {
-  if (typeof window === "undefined") return;
+let sharedAudioCtx: AudioContext | null = null;
+
+function getAudioContext(): AudioContext | null {
+  if (typeof window === "undefined") return null;
+  if (sharedAudioCtx && sharedAudioCtx.state !== "closed") {
+    return sharedAudioCtx;
+  }
   const AudioCtx =
     window.AudioContext ||
     (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  if (!AudioCtx) return;
+  if (!AudioCtx) return null;
+  sharedAudioCtx = new AudioCtx();
+  return sharedAudioCtx;
+}
 
+export function resetAudioContextForTests(): void {
+  sharedAudioCtx = null;
+}
+
+export function playScannerTone(state: ScannerState): void {
   try {
-    const ctx = new AudioCtx();
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    if (ctx.state === "suspended") {
+      void ctx.resume();
+    }
     const now = ctx.currentTime;
 
     const beep = (freq: number, startOffset: number, duration: number, type: OscillatorType) => {
