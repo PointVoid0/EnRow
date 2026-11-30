@@ -1,22 +1,32 @@
 @import "tailwindcss";
 
 :root {
-  --bg-canvas: #f8fafc;
-  --bg-surface: #ffffff;
-  --bg-subtle: #f1f5f9;
-  --border-subtle: #e2e8f0;
-  --border-strong: #cbd5e1;
-  --ink-primary: #0f172a;
-  --ink-muted: #475569;
-  --accent-primary: #1d4ed8;
-  --accent-hover: #1e40af;
+  /* Arctic / Glacier / Winterstorm Retro-Modern Palette (docs/Front-End swatches) */
+  --bg-canvas: #ebf4f8;
+  --bg-surface: #f7fbfd;
+  --bg-subtle: #d6ebf3;
+  --border-subtle: #b9d8e1;
+  --border-strong: #b1bbc8;
+  --ink-primary: #10233e;
+  --ink-muted: #3b5875;
+  --accent-primary: #2a4d88;
+  --accent-hover: #1e3a6b;
 
-  /* Dark Gate Scanner Mode */
-  --gate-bg: #090d16;
-  --gate-surface: #111827;
-  --gate-border: #1e293b;
+  /* Named Swatch Accents */
+  --arctic-turquoise: #447f98;
+  --arctic-slate-blue: #629bb5;
+  --arctic-ocean: #7c94b8;
+  --arctic-platinum: #dadee1;
+  --arctic-concerto: #d9d9d8;
+  --arctic-glacier: #b9d8e1;
+  --arctic-ice: #d6ebf3;
 
-  /* 3-State High-Visibility Scanner Tokens */
+  /* Arctic Night Gate Scanner Mode */
+  --gate-bg: #091322;
+  --gate-surface: #102036;
+  --gate-border: #264368;
+
+  /* 3-State High-Visibility Scanner Tokens (WCAG AA preserved) */
   --state-valid-fg: #15803d;
   --state-valid-bg: #dcfce7;
   --state-duplicate-fg: #b45309;
@@ -31,7 +41,7 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
   --color-canvas: var(--bg-canvas);
   --color-surface: var(--bg-surface);
@@ -41,6 +51,12 @@
   --color-muted: var(--ink-muted);
   --color-accent: var(--accent-primary);
   --color-accent-hover: var(--accent-hover);
+  --color-turquoise: var(--arctic-turquoise);
+  --color-slate-blue: var(--arctic-slate-blue);
+  --color-ocean: var(--arctic-ocean);
+  --color-platinum: var(--arctic-platinum);
+  --color-glacier: var(--arctic-glacier);
+  --color-ice: var(--arctic-ice);
   --color-gate-bg: var(--gate-bg);
   --color-gate-surface: var(--gate-surface);
   --color-gate-border: var(--gate-border);
@@ -48,6 +64,11 @@
 
 body {
   background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(ellipse 85% 48% at 50% -12%, rgba(98, 155, 181, 0.24), transparent 72%),
+    linear-gradient(to right, rgba(124, 148, 184, 0.11) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(124, 148, 184, 0.11) 1px, transparent 1px);
+  background-size: 100% 100%, 28px 28px, 28px 28px;
   color: var(--ink-primary);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -57,8 +78,46 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Retro-modern frosted panel with crisp glacial highlight + offset elevation */
+.enrow-frost-card {
+  background-color: rgba(247, 251, 253, 0.92);
+  border: 1px solid var(--border-subtle);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    2px 3px 0 rgba(42, 77, 136, 0.1);
+}
+
+.enrow-frost-header {
+  background-color: rgba(247, 251, 253, 0.84);
+  border-bottom: 1px solid var(--border-subtle);
+  backdrop-filter: blur(12px);
+}
+
+.enrow-ticket-stub {
+  background-color: rgba(247, 251, 253, 0.96);
+  border: 1px solid var(--border-strong);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    4px 5px 0 rgba(42, 77, 136, 0.16);
+}
+
+.enrow-frost-enter {
+  transition: transform 280ms var(--ease-out), opacity 240ms var(--ease-out);
+}
+
+@starting-style {
+  .enrow-frost-enter {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
 .enrow-pressable {
-  transition: transform 160ms var(--ease-out), background-color 160ms ease, border-color 160ms ease;
+  transition:
+    transform 150ms var(--ease-out),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 150ms var(--ease-out);
 }
 
 .enrow-pressable:active:not(:disabled) {
@@ -67,7 +126,8 @@ body {
 
 @media (hover: hover) and (pointer: fine) {
   .enrow-hover-lift:hover:not(:disabled) {
-    transform: translateY(-1px);
+    transform: translateY(-1.5px);
+    border-color: var(--arctic-slate-blue);
   }
 }
 
@@ -107,6 +167,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .enrow-pressable,
   .enrow-hover-lift,
+  .enrow-frost-enter,
   .enrow-modal-panel,
   .enrow-drawer-panel,
   .enrow-drawer-right {

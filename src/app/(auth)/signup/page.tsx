@@ -88,7 +88,7 @@ function SignupForm() {
   }
 
   return (
-    <div className="w-full max-w-md rounded-xl border border-border bg-surface p-8 shadow-sm">
+    <div className="enrow-frost-card w-full max-w-md rounded-2xl p-8">
         <Link href="/" className="text-sm font-bold text-accent">
           EnRow — Verified Event Ticketing &amp; Fast Check-In
         </Link>

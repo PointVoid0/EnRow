@@ -28,12 +28,12 @@ export default async function DashboardLayout({
     : profile?.full_name?.trim() || user.email;
 
   return (
-    <div className="min-h-screen bg-canvas text-ink">
-      <header className="border-b border-border bg-surface">
+    <div className="min-h-screen text-ink">
+      <header className="enrow-frost-header sticky top-0 z-30">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
           <div className="flex flex-wrap items-center gap-4 sm:gap-6">
-            <Link href="/dashboard" className="flex items-center gap-2 font-bold text-ink">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent text-white">
+            <Link href="/dashboard" className="enrow-pressable flex items-center gap-2 font-bold text-ink">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-accent bg-accent text-white shadow-[1px_1px_0_rgba(16,35,62,0.2)]">
                 <QrCode className="h-4 w-4" />
               </span>
               EnRow

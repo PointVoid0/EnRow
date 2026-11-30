@@ -33,15 +33,15 @@ export default async function UpcomingEventsPage() {
     .limit(50);
 
   return (
-    <div className="min-h-screen bg-canvas text-ink">
-      <header className="border-b border-border bg-surface">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
+    <div className="min-h-screen text-ink">
+      <header className="enrow-frost-header sticky top-0 z-30">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
           <Link
             href={user ? "/dashboard" : "/"}
             aria-label="EnRow"
-            className="flex items-center gap-2.5"
+            className="enrow-pressable flex items-center gap-2.5"
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-white">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-accent bg-accent text-white shadow-[1px_1px_0_rgba(16,35,62,0.2)]">
               <QrCode className="h-4 w-4" />
             </span>
             <span className="text-base font-bold tracking-tight">EnRow</span>
@@ -120,7 +120,7 @@ export default async function UpcomingEventsPage() {
               <Link
                 key={ev.id}
                 href={`/e/${ev.slug}`}
-                className="enrow-hover-lift enrow-pressable flex flex-col justify-between rounded-xl border border-border bg-surface p-5 shadow-xs hover:border-accent"
+                className="enrow-frost-card enrow-hover-lift enrow-pressable flex flex-col justify-between rounded-2xl p-5"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">

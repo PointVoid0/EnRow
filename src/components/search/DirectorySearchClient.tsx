@@ -216,7 +216,7 @@ export function DirectorySearchClient({
                   <Link
                     key={grp.id}
                     href={`/groups/${grp.slug}`}
-                    className="enrow-pressable flex items-center gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm hover:border-accent"
+                    className="enrow-frost-card enrow-pressable enrow-hover-lift flex items-center gap-3 rounded-2xl p-4"
                   >
                     {grp.avatar_url ? (
                       // eslint-disable-next-line @next/next/no-img-element

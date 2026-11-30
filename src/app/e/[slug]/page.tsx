@@ -45,23 +45,41 @@ export default async function PublicEventPage({
       ).data
     : null;
 
-  const { data: existingTicket } = user
-    ? await supabase
-        .from("tickets")
-        .select("id, ticket_code, status, ticket_tiers ( name )")
-        .eq("event_id", eventRow.id)
-        .eq("user_id", user.id)
-        .in("status", [
-          "ISSUED",
-          "CHECKED_IN",
-          "PENDING_PAYMENT",
-          "PENDING_VERIFICATION",
-          "PENDING_APPROVAL",
-        ])
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle()
-    : { data: null };
+  if (user) {
+    try {
+      await supabase.rpc("link_verified_guest_tickets");
+    } catch {
+      // Non-blocking best-effort ticket linking before checking existing ticket
+    }
+  }
+
+  const [{ data: existingTicket }, { data: profileRow }] = await Promise.all([
+    user
+      ? supabase
+          .from("tickets")
+          .select("id, ticket_code, status, ticket_tiers ( name )")
+          .eq("event_id", eventRow.id)
+          .eq("user_id", user.id)
+          .in("status", [
+            "ISSUED",
+            "CHECKED_IN",
+            "PENDING_PAYMENT",
+            "PENDING_VERIFICATION",
+            "PENDING_APPROVAL",
+          ])
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    user
+      ? supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+
+  const metaFullName =
+    typeof user?.user_metadata?.full_name === "string" ? user.user_metadata.full_name : "";
+  const prefillFullName = profileRow?.full_name?.trim() || metaFullName.trim() || null;
+  const prefillEmail = user?.email ?? null;
 
   const existingTierName = existingTicket
     ? Array.isArray(existingTicket.ticket_tiers)
@@ -99,8 +117,8 @@ export default async function PublicEventPage({
     eventRow.status === "PUBLISHED" && !isSoldOut && !isEnded && tiers.length > 0;
 
   return (
-    <div className="min-h-screen bg-canvas text-ink">
-      <header className="border-b border-border bg-surface">
+    <div className="min-h-screen text-ink">
+      <header className="enrow-frost-header sticky top-0 z-30">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
           <Link href={user ? "/dashboard" : "/"} className="text-sm font-bold text-accent">
             EnRow — Verified Event Ticketing &amp; Fast Check-In
@@ -192,7 +210,7 @@ export default async function PublicEventPage({
               )}
             </div>
 
-            <div className="space-y-3 rounded-xl border border-border bg-surface p-5 text-sm">
+            <div className="enrow-frost-card space-y-3 rounded-2xl p-5 text-sm">
               <div className="flex items-start gap-2.5">
                 <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
                 <div>
@@ -287,16 +305,20 @@ export default async function PublicEventPage({
                 </div>
               </div>
             ) : (
-              <div className="rounded-2xl border border-border bg-surface p-6 shadow-sm">
+              <div className="enrow-frost-card rounded-2xl p-6">
                 <h2 className="text-lg font-bold text-ink">
                   {eventRow.visibility === "GROUP_ONLY"
                     ? "Register as group member"
-                    : "Register as guest"}
+                    : user
+                      ? "Register for this event"
+                      : "Register as guest"}
                 </h2>
                 <p className="mt-1 text-xs text-muted">
                   {eventRow.visibility === "GROUP_ONLY"
                     ? "Group-only registration uses your verified signed-in account email."
-                    : "No account required. Your ticket confirmation will be emailed directly."}
+                    : user
+                      ? "Your name and email are pre-filled from your account. Ticket passes appear in your Home Ticket Wallet."
+                      : "No account required. Your ticket confirmation will be emailed directly."}
                 </p>
 
                 <div className="mt-5">
@@ -308,6 +330,9 @@ export default async function PublicEventPage({
                       lockedEmail={
                         eventRow.visibility === "GROUP_ONLY" ? (user?.email ?? null) : null
                       }
+                      initialFullName={prefillFullName}
+                      initialEmail={prefillEmail}
+                      isSignedIn={Boolean(user)}
                     />
                   ) : (
                     <div className="rounded-xl border border-border bg-subtle p-5 text-sm text-muted">

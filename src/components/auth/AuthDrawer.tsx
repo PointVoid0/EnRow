@@ -123,7 +123,7 @@ export function AuthDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-slate-950/45 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex justify-end bg-[#10233e]/45 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-drawer-title"
@@ -133,14 +133,16 @@ export function AuthDrawer({
         }
       }}
     >
-      <div className="enrow-drawer-right flex h-full w-full max-w-md flex-col overflow-y-auto border-l border-border bg-surface p-6 shadow-2xl sm:p-8">
+      <div className="enrow-drawer-right flex h-full w-full max-w-md flex-col overflow-y-auto border-l border-border bg-surface/95 p-6 shadow-2xl backdrop-blur-md sm:p-8">
         <div className="flex items-center justify-between border-b border-border pb-4">
           <div className="inline-flex rounded-lg border border-border bg-subtle p-1">
             <button
               type="button"
               onClick={() => onModeChange("login")}
               className={`enrow-pressable rounded-md px-3 py-1.5 text-xs font-semibold ${
-                mode === "login" ? "bg-surface text-ink shadow-xs" : "text-muted hover:text-ink"
+                mode === "login"
+                  ? "bg-surface text-accent shadow-[1px_1px_0_rgba(42,77,136,0.12)]"
+                  : "text-muted hover:text-ink"
               }`}
             >
               Sign in
@@ -149,7 +151,9 @@ export function AuthDrawer({
               type="button"
               onClick={() => onModeChange("signup")}
               className={`enrow-pressable rounded-md px-3 py-1.5 text-xs font-semibold ${
-                mode === "signup" ? "bg-surface text-ink shadow-xs" : "text-muted hover:text-ink"
+                mode === "signup"
+                  ? "bg-surface text-accent shadow-[1px_1px_0_rgba(42,77,136,0.12)]"
+                  : "text-muted hover:text-ink"
               }`}
             >
               Create account

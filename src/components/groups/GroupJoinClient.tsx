@@ -85,7 +85,7 @@ export function GroupJoinClient({
   const nextPath = `/groups/join/${encodeURIComponent(joinCode)}`;
 
   return (
-    <div className="mx-auto max-w-lg rounded-2xl border border-border bg-surface p-6 shadow-xs sm:p-8">
+    <div className="enrow-frost-card mx-auto max-w-lg rounded-2xl p-6 sm:p-8">
       <div className="flex items-center gap-4">
         {group.avatarUrl ? (
           // eslint-disable-next-line @next/next/no-img-element

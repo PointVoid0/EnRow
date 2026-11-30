@@ -100,7 +100,7 @@ export function CreateGroupForm() {
         Back to Groups
       </Link>
 
-      <div className="rounded-2xl border border-border bg-surface p-6 shadow-xs sm:p-8">
+      <div className="enrow-frost-card rounded-2xl p-6 sm:p-8">
         <h1 className="text-2xl font-bold tracking-tight text-ink">Create Group Workspace</h1>
         <p className="mt-1 text-sm text-muted">
           Set up a team workspace to co-host events, delegate check-in scanners, and share a public showcase.

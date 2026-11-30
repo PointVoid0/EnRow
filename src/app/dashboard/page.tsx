@@ -80,7 +80,7 @@ export default async function DashboardHomePage() {
           {events.map((ev) => (
             <div
               key={ev.id}
-              className="flex flex-col justify-between rounded-2xl border border-border bg-surface p-5 shadow-xs"
+              className="enrow-frost-card flex flex-col justify-between rounded-2xl p-5"
             >
               <div>
                 <div className="flex items-center justify-between gap-2">

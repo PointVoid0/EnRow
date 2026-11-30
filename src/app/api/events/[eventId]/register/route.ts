@@ -182,6 +182,17 @@ export async function POST(
   if (result.outcome === "DUPLICATE_EMAIL" && result.existing_ticket_id) {
     const existingTicketId = result.existing_ticket_id;
     after(async () => {
+      if (matchingUserId) {
+        try {
+          await admin
+            .from("tickets")
+            .update({ user_id: matchingUserId })
+            .eq("id", existingTicketId)
+            .is("user_id", null);
+        } catch {
+          // Best-effort ticket link when verified user registers again.
+        }
+      }
       const cooledDown = await hasRecentRecoveryToken(existingTicketId);
       if (!cooledDown) {
         const rawToken = await createTicketStatusToken(existingTicketId, "RECOVERY");

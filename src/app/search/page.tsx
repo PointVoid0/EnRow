@@ -40,15 +40,17 @@ export default async function SearchPage({
         organizers: Array.isArray(record.organizers)
           ? (record.organizers as DirectorySearchResults["organizers"])
           : [],
-        groups: Array.isArray(record.groups) ? record.groups : [],
+        groups: Array.isArray(record.groups)
+          ? (record.groups as DirectorySearchResults["groups"])
+          : [],
       };
     }
   }
 
   return (
-    <div className="min-h-screen bg-canvas text-ink">
-      <header className="border-b border-border bg-surface">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
+    <div className="min-h-screen text-ink">
+      <header className="enrow-frost-header sticky top-0 z-30">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3.5">
           <Link
             href={user ? "/dashboard" : "/"}
             className="text-lg font-bold tracking-tight text-accent"
@@ -76,10 +78,10 @@ export default async function SearchPage({
       <main className="mx-auto max-w-5xl px-4 py-8">
         <div className="mb-6">
           <h1 className="text-2xl font-bold tracking-tight text-ink">
-            Search Events &amp; Profiles
+            Search Events, Groups &amp; Profiles
           </h1>
           <p className="mt-1 text-sm text-muted">
-            Find public EnRow events and verified profiles by title, venue, or @username.
+            Find public EnRow events, organizing groups, and verified profiles by title, venue, or @username.
           </p>
         </div>
 

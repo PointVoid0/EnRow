@@ -47,8 +47,8 @@ export default async function PublicGroupShowcasePage({
   const signedIn = Boolean(authData.user);
 
   return (
-    <div className="min-h-screen bg-canvas text-ink">
-      <header className="border-b border-border bg-surface/95 backdrop-blur-xs">
+    <div className="min-h-screen text-ink">
+      <header className="enrow-frost-header sticky top-0 z-30">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3.5 sm:px-6">
           <Link
             href={signedIn ? "/dashboard" : "/"}
@@ -57,12 +57,12 @@ export default async function PublicGroupShowcasePage({
             EnRow
           </Link>
           <div className="flex items-center gap-3 text-sm font-medium">
-            <Link href="/search" className="text-muted hover:text-ink">
-              Explore
+            <Link href="/events" className="text-muted hover:text-ink">
+              Events
             </Link>
             <Link
               href={signedIn ? "/dashboard/groups" : "/login"}
-              className="enrow-pressable rounded-lg bg-ink px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+              className="enrow-pressable rounded-lg border border-accent bg-accent px-3.5 py-2 text-xs font-semibold text-white hover:bg-accent-hover"
             >
               {signedIn ? "Groups Workspace" : "Sign In"}
             </Link>
@@ -71,7 +71,7 @@ export default async function PublicGroupShowcasePage({
       </header>
 
       <main className="mx-auto max-w-5xl space-y-8 px-4 py-8 sm:px-6 sm:py-10">
-        <section className="rounded-2xl border border-border bg-surface p-6 shadow-xs sm:p-8">
+        <section className="enrow-frost-card rounded-2xl p-6 sm:p-8">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-4">
               {group.avatar_url ? (
@@ -125,7 +125,7 @@ export default async function PublicGroupShowcasePage({
                 <Link
                   key={ev.id}
                   href={`/e/${ev.slug}`}
-                  className="enrow-pressable enrow-hover-lift overflow-hidden rounded-2xl border border-border bg-surface shadow-xs"
+                  className="enrow-frost-card enrow-pressable enrow-hover-lift overflow-hidden rounded-2xl"
                 >
                   {ev.banner_url && (
                     // eslint-disable-next-line @next/next/no-img-element

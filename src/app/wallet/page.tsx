@@ -19,9 +19,9 @@ export default async function WalletPage() {
   const { upcoming, past } = await getUserWalletTickets(user.id);
 
   return (
-    <div className="min-h-screen bg-canvas text-ink">
-      <header className="border-b border-border bg-surface">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4">
+    <div className="min-h-screen text-ink">
+      <header className="enrow-frost-header sticky top-0 z-30">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3.5">
           <Link href="/dashboard" className="text-lg font-bold tracking-tight text-accent">
             EnRow
           </Link>

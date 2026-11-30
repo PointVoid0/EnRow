@@ -156,7 +156,7 @@ export function GroupsHubClient({
       )}
 
       {/* Join by code bar */}
-      <section className="rounded-2xl border border-border bg-surface p-5 shadow-xs sm:p-6">
+      <section className="enrow-frost-card rounded-2xl p-5 sm:p-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div className="max-w-lg">
             <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
@@ -254,7 +254,7 @@ export function GroupsHubClient({
             {initialGroups.map((group) => (
               <article
                 key={group.id}
-                className="flex flex-col justify-between rounded-2xl border border-border bg-surface p-5 shadow-xs"
+                className="enrow-frost-card flex flex-col justify-between rounded-2xl p-5"
               >
                 <div>
                   <div className="flex items-start justify-between gap-3">

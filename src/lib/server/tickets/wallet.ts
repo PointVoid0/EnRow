@@ -159,6 +159,13 @@ export async function getUserWalletTickets(userId: string): Promise<{
   past: WalletTicketItem[];
 }> {
   const supabase = await createServerSupabaseClient();
+  if (typeof supabase.rpc === "function") {
+    try {
+      await supabase.rpc("link_verified_guest_tickets");
+    } catch {
+      // Non-blocking best-effort link for matching verified attendee emails.
+    }
+  }
   const { data, error } = await supabase
     .from("tickets")
     .select(WALLET_SELECT)

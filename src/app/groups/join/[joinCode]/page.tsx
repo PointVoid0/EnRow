@@ -46,8 +46,8 @@ export default async function GroupJoinCodePage({
   const signedIn = Boolean(authData.user);
 
   return (
-    <div className="min-h-screen bg-canvas text-ink">
-      <header className="border-b border-border bg-surface/95 backdrop-blur-xs">
+    <div className="min-h-screen text-ink">
+      <header className="enrow-frost-header sticky top-0 z-30">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3.5 sm:px-6">
           <Link
             href={signedIn ? "/dashboard" : "/"}
@@ -56,7 +56,7 @@ export default async function GroupJoinCodePage({
             EnRow
           </Link>
           <Link
-            href={signedIn ? "/dashboard/groups" : "/search"}
+            href={signedIn ? "/dashboard/groups" : "/events"}
             className="text-sm font-medium text-muted hover:text-ink"
           >
             {signedIn ? "Groups Workspace" : "Explore Events"}

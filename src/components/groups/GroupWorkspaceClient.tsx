@@ -463,7 +463,7 @@ export function GroupWorkspaceClient({
       </Link>
 
       {/* Group Header */}
-      <section className="rounded-2xl border border-border bg-surface p-5 shadow-xs sm:p-6">
+      <section className="enrow-frost-card rounded-2xl p-5 sm:p-6">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div className="flex items-start gap-4">
             {group.avatarUrl ? (

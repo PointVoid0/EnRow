@@ -1,6 +1,7 @@
 "use client";
 
 import { CheckCircle2, MailCheck } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 
@@ -16,11 +17,17 @@ export function GuestCheckoutForm({
   tiers,
   requiresApproval,
   lockedEmail,
+  initialFullName,
+  initialEmail,
+  isSignedIn = false,
 }: {
   eventId: string;
   tiers: PublicTierOption[];
   requiresApproval: boolean;
   lockedEmail?: string | null;
+  initialFullName?: string | null;
+  initialEmail?: string | null;
+  isSignedIn?: boolean;
 }) {
   const firstAvailable =
     tiers.find((t) => t.remaining_seats === null || t.remaining_seats > 0)?.tier_id ??
@@ -28,8 +35,8 @@ export function GuestCheckoutForm({
     "";
 
   const [tierId, setTierId] = useState(firstAvailable);
-  const [attendeeName, setAttendeeName] = useState("");
-  const [attendeeEmail, setAttendeeEmail] = useState(lockedEmail ?? "");
+  const [attendeeName, setAttendeeName] = useState(initialFullName ?? "");
+  const [attendeeEmail, setAttendeeEmail] = useState(lockedEmail ?? initialEmail ?? "");
   const [attendeeOrg, setAttendeeOrg] = useState("");
   const [attendeePhone, setAttendeePhone] = useState("");
   const [ra10173Consent, setRa10173Consent] = useState(false);
@@ -90,6 +97,16 @@ export function GuestCheckoutForm({
             <p className="mt-3 text-xs text-emerald-800">
               Can&apos;t find it after a minute? Check your spam folder or use the ticket recovery button below.
             </p>
+            {isSignedIn && (
+              <div className="mt-4">
+                <Link
+                  href="/wallet"
+                  className="enrow-pressable inline-flex items-center rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-hover"
+                >
+                  Open Ticket Wallet
+                </Link>
+              </div>
+            )}
           </div>
         </div>
       </div>

@@ -98,7 +98,7 @@ export function TicketWalletClient({
           </p>
           <div className="mt-4">
             <Link
-              href="/search"
+              href="/events"
               className="enrow-pressable inline-flex rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-hover"
             >
               Browse public events
@@ -112,7 +112,7 @@ export function TicketWalletClient({
             return (
               <article
                 key={ticket.id}
-                className="flex flex-col justify-between rounded-xl border border-border bg-surface p-5 shadow-sm"
+                className="enrow-frost-card flex flex-col justify-between rounded-2xl p-5"
               >
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-3">
