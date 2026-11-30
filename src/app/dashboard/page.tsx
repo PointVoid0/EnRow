@@ -14,8 +14,7 @@ export default async function DashboardHomePage() {
 
   const { data: events } = await supabase
     .from("events")
-    .select("id, slug, title, status, visibility, starts_at, ends_at, timezone, venue_name, max_capacity")
-    .eq("host_id", user!.id)
+    .select("id, slug, title, status, visibility, group_id, starts_at, ends_at, timezone, venue_name, max_capacity, groups(name)")
     .order("starts_at", { ascending: false });
 
   return (

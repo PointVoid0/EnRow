@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
+import { ImagePlus, Plus, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { VenueMap } from "@/components/maps/VenueMap";
@@ -16,13 +16,21 @@ export interface EditableTier {
   maxCapacity: string;
 }
 
+export interface ManagedGroupOption {
+  id: string;
+  name: string;
+  slug: string;
+}
+
 export interface EditableEvent {
   id: string;
   title: string;
   slug: string;
   description: string;
   status: EventStatus;
-  visibility: "PUBLIC" | "UNLISTED";
+  visibility: "PUBLIC" | "UNLISTED" | "GROUP_ONLY";
+  groupId?: string | null;
+  bannerUrl?: string | null;
   requiresApproval: boolean;
   maxCapacity: string;
   venueName: string;
@@ -40,7 +48,15 @@ function toDatetimeLocalValue(iso: string): string {
   return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}T${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
 }
 
-export function EventEditorForm({ initialEvent }: { initialEvent?: EditableEvent }) {
+export function EventEditorForm({
+  initialEvent,
+  managedGroups = [],
+  defaultGroupId = null,
+}: {
+  initialEvent?: EditableEvent;
+  managedGroups?: ManagedGroupOption[];
+  defaultGroupId?: string | null;
+}) {
   const router = useRouter();
   const isEdit = Boolean(initialEvent);
 
@@ -51,7 +67,10 @@ export function EventEditorForm({ initialEvent }: { initialEvent?: EditableEvent
   const [slug, setSlug] = useState(initialEvent?.slug ?? "");
   const [slugTouched, setSlugTouched] = useState(Boolean(initialEvent?.slug));
   const [description, setDescription] = useState(initialEvent?.description ?? "");
-  const [visibility, setVisibility] = useState<"PUBLIC" | "UNLISTED">(
+  const [groupId, setGroupId] = useState<string>(initialEvent?.groupId ?? defaultGroupId ?? "");
+  const [bannerUrl, setBannerUrl] = useState<string>(initialEvent?.bannerUrl ?? "");
+  const [uploadingBanner, setUploadingBanner] = useState(false);
+  const [visibility, setVisibility] = useState<"PUBLIC" | "UNLISTED" | "GROUP_ONLY">(
     initialEvent?.visibility ?? "PUBLIC",
   );
   const [requiresApproval, setRequiresApproval] = useState(
@@ -76,15 +95,41 @@ export function EventEditorForm({ initialEvent }: { initialEvent?: EditableEvent
   const [transitioning, setTransitioning] = useState(false);
   const [toast, setToast] = useState<{ msg: string; tone: "success" | "error" } | null>(null);
 
+  async function handleBannerUpload(file: File | undefined) {
+    if (!file) return;
+    setUploadingBanner(true);
+    try {
+      const formData = new FormData();
+      formData.append("kind", "event_banner");
+      formData.append("file", file);
+      const res = await fetch("/api/uploads/image", { method: "POST", body: formData });
+      const json = (await res.json().catch(() => ({}))) as {
+        publicUrl?: string;
+        error?: string;
+      };
+      if (!res.ok || !json.publicUrl) {
+        setToast({ msg: json.error ?? "Failed to upload banner image.", tone: "error" });
+        return;
+      }
+      setBannerUrl(json.publicUrl);
+      setToast({ msg: "Event banner uploaded.", tone: "success" });
+    } catch {
+      setToast({ msg: "Network error while uploading banner.", tone: "error" });
+    } finally {
+      setUploadingBanner(false);
+    }
+  }
+
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
     try {
       const payload = {
         title,
-        ...(isEdit ? {} : { slug }),
+        ...(isEdit ? {} : { slug, groupId: groupId || null }),
         description,
         visibility,
+        bannerUrl: bannerUrl || null,
         requiresApproval,
         maxCapacity: maxCapacity.trim() ? Number(maxCapacity) : null,
         venueName,
@@ -224,6 +269,74 @@ export function EventEditorForm({ initialEvent }: { initialEvent?: EditableEvent
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
+            <label htmlFor="ev-host" className="block text-sm font-medium text-ink">
+              Host account
+            </label>
+            <select
+              id="ev-host"
+              disabled={isEdit}
+              value={groupId}
+              onChange={(e) => {
+                const nextGroup = e.target.value;
+                setGroupId(nextGroup);
+                if (!nextGroup && visibility === "GROUP_ONLY") {
+                  setVisibility("PUBLIC");
+                }
+              }}
+              className="mt-1.5 w-full rounded-lg border border-border bg-surface px-3.5 py-2 text-sm text-ink disabled:bg-subtle outline-none focus:border-accent"
+            >
+              <option value="">Personal account</option>
+              {managedGroups.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="ev-banner-upload" className="block text-sm font-medium text-ink">
+              Event banner <span className="text-muted">(optional)</span>
+            </label>
+            <div className="mt-1.5 flex flex-wrap items-center gap-2.5">
+              <label
+                htmlFor="ev-banner-upload"
+                className="enrow-pressable inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-ink hover:bg-subtle"
+              >
+                <ImagePlus className="h-4 w-4 text-accent" aria-hidden="true" />
+                {uploadingBanner ? "Uploading..." : bannerUrl ? "Replace banner" : "Upload banner"}
+              </label>
+              <input
+                id="ev-banner-upload"
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="sr-only"
+                onChange={(e) => void handleBannerUpload(e.target.files?.[0])}
+              />
+              {bannerUrl && (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={bannerUrl}
+                    alt="Event banner preview"
+                    className="h-9 w-16 rounded-md border border-border object-cover"
+                  />
+                  <button
+                    type="button"
+                    aria-label="Remove banner"
+                    onClick={() => setBannerUrl("")}
+                    className="rounded-md border border-border p-1.5 text-muted hover:text-ink"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
             <label htmlFor="ev-title" className="block text-sm font-medium text-ink">
               Event title
             </label>
@@ -335,11 +448,14 @@ export function EventEditorForm({ initialEvent }: { initialEvent?: EditableEvent
             <select
               id="ev-vis"
               value={visibility}
-              onChange={(e) => setVisibility(e.target.value as "PUBLIC" | "UNLISTED")}
+              onChange={(e) =>
+                setVisibility(e.target.value as "PUBLIC" | "UNLISTED" | "GROUP_ONLY")
+              }
               className="mt-1.5 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-accent"
             >
               <option value="PUBLIC">Public (Listed)</option>
               <option value="UNLISTED">Unlisted (Link only)</option>
+              {groupId && <option value="GROUP_ONLY">Group Members Only</option>}
             </select>
           </div>
           <label className="mt-6 flex items-center gap-2.5 text-sm font-medium text-ink">

@@ -18,6 +18,14 @@ interface PublicEventSummary {
   ends_at: string;
 }
 
+interface PublicGroupMembershipSummary {
+  id: string;
+  slug: string;
+  name: string;
+  avatar_url: string | null;
+  role: string;
+}
+
 interface PublicProfilePayload {
   id: string;
   username: string;
@@ -27,7 +35,7 @@ interface PublicProfilePayload {
   show_groups_joined: boolean;
   hosted_events: PublicEventSummary[];
   attended_events: PublicEventSummary[];
-  groups: unknown[];
+  groups: PublicGroupMembershipSummary[];
 }
 
 export default async function PublicProfilePage({
@@ -183,10 +191,45 @@ export default async function PublicProfilePage({
 
         {profile.show_groups_joined && (
           <section className="space-y-4">
-            <h2 className="text-lg font-bold text-ink">Groups Joined</h2>
-            <div className="rounded-xl border border-dashed border-border bg-surface p-6 text-sm text-muted">
-              No public groups joined yet.
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-bold text-ink">Groups Joined</h2>
+              <Badge tone="neutral">{Array.isArray(profile.groups) ? profile.groups.length : 0}</Badge>
             </div>
+            {!Array.isArray(profile.groups) || profile.groups.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-border bg-surface p-6 text-sm text-muted">
+                No public groups joined yet.
+              </div>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2">
+                {profile.groups.map((grp) => (
+                  <Link
+                    key={grp.id}
+                    href={`/groups/${grp.slug}`}
+                    className="enrow-pressable flex items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm hover:border-accent"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      {grp.avatar_url ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={grp.avatar_url}
+                          alt={grp.name}
+                          className="h-10 w-10 shrink-0 rounded-xl border border-border object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-subtle text-xs font-bold text-ink">
+                          {grp.name.slice(0, 2).toUpperCase()}
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-ink">{grp.name}</p>
+                        <p className="font-mono text-xs text-muted">/groups/{grp.slug}</p>
+                      </div>
+                    </div>
+                    <Badge tone="neutral">{grp.role}</Badge>
+                  </Link>
+                ))}
+              </div>
+            )}
           </section>
         )}
       </main>

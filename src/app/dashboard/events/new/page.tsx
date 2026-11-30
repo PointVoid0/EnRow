@@ -1,7 +1,62 @@
 import Link from "next/link";
-import { EventEditorForm } from "@/components/events/EventEditorForm";
+import { redirect } from "next/navigation";
 
-export default function NewEventPage() {
+import {
+  EventEditorForm,
+  type ManagedGroupOption,
+} from "@/components/events/EventEditorForm";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+
+interface ManagedMembershipRow {
+  role: string;
+  groups: {
+    id: string;
+    name: string;
+    slug: string;
+    archived_at: string | null;
+  } | null;
+}
+
+export default async function NewEventPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ groupId?: string }>;
+}) {
+  const { groupId: requestedGroupId } = await searchParams;
+  const supabase = await createServerSupabaseClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect("/login?next=/dashboard/events/new");
+  }
+
+  const { data: membershipRows } = await supabase
+    .from("group_members")
+    .select("role, groups(id, name, slug, archived_at)")
+    .eq("user_id", user.id);
+
+  const managedGroups: ManagedGroupOption[] = (
+    (membershipRows ?? []) as unknown as ManagedMembershipRow[]
+  )
+    .filter(
+      (row) =>
+        (row.role === "OWNER" || row.role === "ADMIN") &&
+        row.groups !== null &&
+        row.groups.archived_at === null,
+    )
+    .map((row) => ({
+      id: row.groups!.id,
+      name: row.groups!.name,
+      slug: row.groups!.slug,
+    }));
+
+  const defaultGroupId =
+    requestedGroupId && managedGroups.some((g) => g.id === requestedGroupId)
+      ? requestedGroupId
+      : null;
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -16,7 +71,7 @@ export default function NewEventPage() {
         </Link>
       </div>
 
-      <EventEditorForm />
+      <EventEditorForm managedGroups={managedGroups} defaultGroupId={defaultGroupId} />
     </div>
   );
 }

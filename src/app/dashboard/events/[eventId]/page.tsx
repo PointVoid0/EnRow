@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { EventEditorForm } from "@/components/events/EventEditorForm";
+import {
+  EventEditorForm,
+  type ManagedGroupOption,
+} from "@/components/events/EventEditorForm";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -18,14 +21,17 @@ export default async function EditEventPage({
 
   const { data: eventRow } = await supabase
     .from("events")
-    .select("*")
+    .select("*, groups(id, name, slug)")
     .eq("id", eventId)
-    .eq("host_id", user!.id)
     .maybeSingle();
 
-  if (!eventRow) {
+  if (!eventRow || !user) {
     notFound();
   }
+
+  const groupRel = (eventRow as { groups?: { id: string; name: string; slug: string } | null })
+    .groups;
+  const managedGroups: ManagedGroupOption[] = groupRel ? [groupRel] : [];
 
   const { data: tierRows } = await supabase
     .from("ticket_tiers")
@@ -68,13 +74,21 @@ export default async function EditEventPage({
       </div>
 
       <EventEditorForm
+        managedGroups={managedGroups}
         initialEvent={{
           id: eventRow.id,
           title: eventRow.title,
           slug: eventRow.slug,
           description: eventRow.description,
           status: eventRow.status,
-          visibility: eventRow.visibility === "UNLISTED" ? "UNLISTED" : "PUBLIC",
+          visibility:
+            eventRow.visibility === "GROUP_ONLY"
+              ? "GROUP_ONLY"
+              : eventRow.visibility === "UNLISTED"
+                ? "UNLISTED"
+                : "PUBLIC",
+          groupId: eventRow.group_id,
+          bannerUrl: eventRow.banner_url,
           requiresApproval: eventRow.requires_approval,
           maxCapacity: eventRow.max_capacity ? String(eventRow.max_capacity) : "",
           venueName: eventRow.venue_name,

@@ -24,10 +24,18 @@ export interface PublicSearchOrganizer {
   avatar_url: string | null;
 }
 
+export interface PublicSearchGroup {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  avatar_url: string | null;
+}
+
 export interface DirectorySearchResults {
   events: PublicSearchEvent[];
   organizers: PublicSearchOrganizer[];
-  groups: unknown[];
+  groups: PublicSearchGroup[];
 }
 
 export function DirectorySearchClient({
@@ -96,7 +104,8 @@ export function DirectorySearchClient({
     await executeSearch(query);
   }
 
-  const hasMatches = results.events.length > 0 || results.organizers.length > 0;
+  const hasMatches =
+    results.events.length > 0 || results.organizers.length > 0 || results.groups.length > 0;
 
   return (
     <div className="space-y-8">
@@ -194,11 +203,41 @@ export function DirectorySearchClient({
             )}
           </section>
 
-          <section className="space-y-2">
-            <h2 className="text-lg font-bold text-ink">Groups</h2>
-            <p className="rounded-xl border border-dashed border-border bg-surface p-4 text-xs text-muted">
-              Public Organizer Groups search becomes active once Organizer Groups launch in PR 2B.
-            </p>
+          <section className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-bold text-ink">Groups</h2>
+              <Badge tone="neutral">{results.groups.length}</Badge>
+            </div>
+            {results.groups.length === 0 ? (
+              <p className="text-sm text-muted">No matching groups.</p>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {results.groups.map((grp) => (
+                  <Link
+                    key={grp.id}
+                    href={`/groups/${grp.slug}`}
+                    className="enrow-pressable flex items-center gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm hover:border-accent"
+                  >
+                    {grp.avatar_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={grp.avatar_url}
+                        alt={grp.name}
+                        className="h-11 w-11 shrink-0 rounded-xl border border-border object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-subtle text-sm font-bold text-ink">
+                        {grp.name.slice(0, 2).toUpperCase()}
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-ink">{grp.name}</p>
+                      <p className="font-mono text-xs text-muted">/groups/{grp.slug}</p>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
           </section>
         </div>
       )}

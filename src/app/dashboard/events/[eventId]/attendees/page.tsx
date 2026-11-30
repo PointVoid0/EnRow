@@ -20,10 +20,9 @@ export default async function EventAttendeesPage({
     .from("events")
     .select("id, title")
     .eq("id", eventId)
-    .eq("host_id", user!.id)
     .maybeSingle();
 
-  if (!eventRow) {
+  if (!eventRow || !user) {
     notFound();
   }
 

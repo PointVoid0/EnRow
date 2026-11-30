@@ -6,6 +6,7 @@ import { TicketRecoveryModal } from "@/components/events/TicketRecoveryModal";
 import { VenueMap } from "@/components/maps/VenueMap";
 import { Badge } from "@/components/ui/Badge";
 import { buildOsmMapUrl, formatEventTimeRange } from "@/lib/domain/formatters";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -17,22 +18,89 @@ export default async function PublicEventPage({
 }) {
   const { slug } = await params;
   const supabase = await createServerSupabaseClient();
+  const admin = createAdminSupabaseClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
   const { data: eventRow } = await supabase
     .from("events")
     .select("*")
     .eq("slug", slug)
     .in("status", ["PUBLISHED", "REGISTRATION_CLOSED", "COMPLETED", "CANCELLED"])
-    .in("visibility", ["PUBLIC", "UNLISTED"])
+    .in("visibility", ["PUBLIC", "UNLISTED", "GROUP_ONLY"])
     .maybeSingle();
 
   if (!eventRow) {
-    notFound();
+    const { data: restrictedRow } = await admin
+      .from("events")
+      .select("id, visibility, groups!events_group_id_fkey(name, slug)")
+      .eq("slug", slug)
+      .eq("visibility", "GROUP_ONLY")
+      .in("status", ["PUBLISHED", "REGISTRATION_CLOSED", "COMPLETED", "CANCELLED"])
+      .maybeSingle();
+
+    if (!restrictedRow) {
+      notFound();
+    }
+
+    const restrictedGroup = restrictedRow.groups as { name: string; slug: string } | null;
+
+    return (
+      <div className="min-h-screen bg-canvas text-ink">
+        <header className="border-b border-border bg-surface">
+          <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3.5 sm:px-6">
+            <Link href={user ? "/dashboard" : "/"} className="text-sm font-bold text-accent">
+              EnRow — Verified Event Ticketing &amp; Fast Check-In
+            </Link>
+          </div>
+        </header>
+        <main className="mx-auto max-w-lg px-4 py-16 text-center">
+          <div className="rounded-2xl border border-border bg-surface p-8 shadow-xs">
+            <Badge tone="blue">Group Members Only</Badge>
+            <h1 className="mt-3 text-2xl font-bold tracking-tight text-ink">
+              Members-Only Event
+            </h1>
+            <p className="mt-2 text-sm text-muted">
+              This event is hosted exclusively for members of{" "}
+              <span className="font-semibold text-ink">
+                {restrictedGroup?.name ?? "this group"}
+              </span>
+              .
+            </p>
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
+              {!user ? (
+                <Link
+                  href={`/login?next=${encodeURIComponent(`/e/${slug}`)}`}
+                  className="enrow-pressable inline-flex min-h-[44px] items-center justify-center rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover"
+                >
+                  Sign In as Member
+                </Link>
+              ) : null}
+              {restrictedGroup && (
+                <Link
+                  href={`/groups/${restrictedGroup.slug}`}
+                  className="enrow-pressable inline-flex min-h-[44px] items-center justify-center rounded-lg border border-border bg-surface px-5 py-2.5 text-sm font-semibold text-ink hover:bg-subtle"
+                >
+                  View Group Page
+                </Link>
+              )}
+            </div>
+          </div>
+        </main>
+      </div>
+    );
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const hostingGroup = eventRow.group_id
+    ? (
+        await admin
+          .from("groups")
+          .select("name, slug")
+          .eq("id", eventRow.group_id)
+          .maybeSingle()
+      ).data
+    : null;
 
   const { data: existingTicket } = user
     ? await supabase
@@ -123,7 +191,26 @@ export default async function PublicEventPage({
         <div className="grid gap-8 lg:grid-cols-[1fr_1.05fr]">
           <section className="space-y-6">
             <div>
+              {eventRow.banner_url && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={eventRow.banner_url}
+                  alt={eventRow.title}
+                  className="mb-5 h-52 w-full rounded-2xl border border-border object-cover sm:h-64"
+                />
+              )}
               <div className="flex flex-wrap items-center gap-2">
+                {eventRow.visibility === "GROUP_ONLY" && (
+                  <Badge tone="blue">Group Members Only</Badge>
+                )}
+                {hostingGroup && (
+                  <Link
+                    href={`/groups/${hostingGroup.slug}`}
+                    className="inline-flex items-center rounded-full border border-border bg-surface px-2.5 py-0.5 text-xs font-semibold text-ink hover:border-accent hover:text-accent"
+                  >
+                    Hosted by {hostingGroup.name}
+                  </Link>
+                )}
                 <Badge
                   tone={
                     eventRow.status === "PUBLISHED"
@@ -269,6 +356,9 @@ export default async function PublicEventPage({
                       eventId={eventRow.id}
                       tiers={tiers}
                       requiresApproval={eventRow.requires_approval}
+                      lockedEmail={
+                        eventRow.visibility === "GROUP_ONLY" ? (user?.email ?? null) : null
+                      }
                     />
                   ) : (
                     <div className="rounded-xl border border-border bg-subtle p-5 text-sm text-muted">

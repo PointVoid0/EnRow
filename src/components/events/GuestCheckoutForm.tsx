@@ -15,10 +15,12 @@ export function GuestCheckoutForm({
   eventId,
   tiers,
   requiresApproval,
+  lockedEmail,
 }: {
   eventId: string;
   tiers: PublicTierOption[];
   requiresApproval: boolean;
+  lockedEmail?: string | null;
 }) {
   const firstAvailable =
     tiers.find((t) => t.remaining_seats === null || t.remaining_seats > 0)?.tier_id ??
@@ -27,7 +29,7 @@ export function GuestCheckoutForm({
 
   const [tierId, setTierId] = useState(firstAvailable);
   const [attendeeName, setAttendeeName] = useState("");
-  const [attendeeEmail, setAttendeeEmail] = useState("");
+  const [attendeeEmail, setAttendeeEmail] = useState(lockedEmail ?? "");
   const [attendeeOrg, setAttendeeOrg] = useState("");
   const [attendeePhone, setAttendeePhone] = useState("");
   const [ra10173Consent, setRa10173Consent] = useState(false);
@@ -177,11 +179,23 @@ export function GuestCheckoutForm({
           type="email"
           required
           maxLength={160}
-          value={attendeeEmail}
-          onChange={(e) => setAttendeeEmail(e.target.value)}
+          readOnly={Boolean(lockedEmail)}
+          value={lockedEmail ?? attendeeEmail}
+          onChange={(e) => {
+            if (!lockedEmail) {
+              setAttendeeEmail(e.target.value);
+            }
+          }}
           placeholder="maria@example.com"
-          className="mt-1.5 w-full rounded-lg border border-border bg-surface px-3.5 py-2.5 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-blue-500/20"
+          className={`mt-1.5 w-full rounded-lg border border-border px-3.5 py-2.5 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-blue-500/20 ${
+            lockedEmail ? "bg-subtle text-muted" : "bg-surface"
+          }`}
         />
+        {lockedEmail && (
+          <p className="mt-1 text-xs text-muted">
+            Locked to your signed-in member email for this group-only event.
+          </p>
+        )}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
