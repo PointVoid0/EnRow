@@ -8,3 +8,12 @@ description = "Allow literal password-hashing algorithm name in documentation"
 regexes = [
   '''Argon2/bcrypt'''
 ]
+
+[[allowlists]]
+description = "Allow synthetic HMAC rotation test placeholder in ticket-qr.test.ts"
+paths = [
+  '''^tests/unit/ticket-qr\.test\.ts$'''
+]
+regexes = [
+  '''previous-secret-key-with-at-least-32-chars'''
+]
