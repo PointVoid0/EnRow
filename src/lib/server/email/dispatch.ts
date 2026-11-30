@@ -6,11 +6,13 @@ import { sendEmail } from "@/lib/server/email/mailer";
 import {
   renderEventNoticeEmail,
   renderGroupInviteEmail,
+  renderPaymentHoldEmail,
   renderPendingApprovalEmail,
   renderRecoveryLinkEmail,
   renderRejectedEmail,
   renderTicketIssuedEmail,
 } from "@/lib/server/email/templates";
+import { listActiveEventPayoutChannels } from "@/lib/server/payouts/channels";
 import { getPublicEnv } from "@/lib/env";
 import {
   buildTicketStatusUrl,
@@ -29,8 +31,12 @@ async function loadTicketForEmail(ticketId: string) {
       attendee_name,
       attendee_email,
       rejection_reason,
+      hold_expires_at,
+      expected_amount_centavos,
       events!inner (
         id,
+        host_id,
+        group_id,
         status,
         title,
         starts_at,
@@ -41,7 +47,8 @@ async function loadTicketForEmail(ticketId: string) {
         venue_lng
       ),
       ticket_tiers!inner (
-        name
+        name,
+        price_centavos
       )
     `,
     )
@@ -65,6 +72,8 @@ async function loadTicketForEmail(ticketId: string) {
     ticket: data,
     event: {
       id: eventRow.id,
+      hostId: eventRow.host_id,
+      groupId: eventRow.group_id ?? null,
       status: eventRow.status,
       title: eventRow.title,
       startsAt: eventRow.starts_at,
@@ -181,6 +190,46 @@ export async function dispatchPendingApprovalEmail(ticketId: string): Promise<vo
   }
 }
 
+export async function dispatchPaymentHoldEmail(ticketId: string): Promise<void> {
+  try {
+    const loaded = await loadTicketForEmail(ticketId);
+    if (!loaded || loaded.ticket.status !== "PENDING_PAYMENT") {
+      return;
+    }
+
+    const payoutChannels = await listActiveEventPayoutChannels({
+      hostId: loaded.event.hostId,
+      groupId: loaded.event.groupId,
+    });
+    const rawToken = await createTicketStatusToken(loaded.ticket.id, "CONFIRMATION");
+    const statusUrl = buildTicketStatusUrl(rawToken);
+    const holdExpiresAt =
+      loaded.ticket.hold_expires_at ?? new Date(Date.now() + 20 * 60 * 1000).toISOString();
+
+    const rendered = renderPaymentHoldEmail({
+      event: loaded.event,
+      attendeeName: loaded.ticket.attendee_name,
+      tierName: loaded.tierName,
+      expectedAmountCentavos: loaded.ticket.expected_amount_centavos ?? 0,
+      holdExpiresAt,
+      statusUrl,
+      payoutChannels,
+    });
+
+    await sendEmail({
+      to: loaded.ticket.attendee_email,
+      subject: rendered.subject,
+      html: rendered.html,
+      text: rendered.text,
+    });
+
+    await markEmailResult(loaded.ticket.id, "SENT");
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Email dispatch failed";
+    await markEmailResult(ticketId, "FAILED", message);
+  }
+}
+
 export async function dispatchRejectionEmail(ticketId: string): Promise<void> {
   try {
     const loaded = await loadTicketForEmail(ticketId);
@@ -252,7 +301,7 @@ export async function dispatchBulkEventNotice(
     .from("tickets")
     .select("id, attendee_name, attendee_email")
     .eq("event_id", eventId)
-    .in("status", ["ISSUED", "PENDING_APPROVAL"]);
+    .in("status", ["ISSUED", "PENDING_APPROVAL", "PENDING_PAYMENT", "PENDING_VERIFICATION"]);
 
   if (!attendees || attendees.length === 0) {
     return;

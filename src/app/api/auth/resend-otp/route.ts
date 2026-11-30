@@ -21,28 +21,48 @@ export async function POST(request: Request) {
   }
 
   const ip = getClientIp(request);
-  const rate = checkSlidingWindowRateLimit({
+  const ipRate = checkSlidingWindowRateLimit({
     key: `auth:resend-otp:${ip}:${parsed.data.email}`,
     limit: 3,
     windowMs: 10 * 60 * 1000,
   });
 
-  if (!rate.allowed) {
+  if (!ipRate.allowed) {
     return NextResponse.json(
       { error: "Please wait before requesting another verification code." },
-      { status: 429, headers: { "Retry-After": String(rate.retryAfterSec) } },
+      { status: 429, headers: { "Retry-After": String(ipRate.retryAfterSec) } },
+    );
+  }
+
+  const emailRate = checkSlidingWindowRateLimit({
+    key: `auth:resend-otp:email:${parsed.data.email}`,
+    limit: 5,
+    windowMs: 10 * 60 * 1000,
+  });
+
+  if (!emailRate.allowed) {
+    return NextResponse.json(
+      { error: "Please wait before requesting another verification code." },
+      { status: 429, headers: { "Retry-After": String(emailRate.retryAfterSec) } },
     );
   }
 
   const supabase = await createServerSupabaseClient();
   const appUrl = getPublicEnv().NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
-  await supabase.auth.resend({
+  const { error: resendError } = await supabase.auth.resend({
     type: "signup",
     email: parsed.data.email,
     options: {
       emailRedirectTo: `${appUrl}/auth/confirm?next=/wallet`,
     },
   });
+
+  if (resendError?.status === 429) {
+    return NextResponse.json(
+      { error: "Please wait before requesting another verification code." },
+      { status: 429 },
+    );
+  }
 
   return NextResponse.json({ ok: true }, { status: 200 });
 }

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { canTransitionEventStatus } from "@/lib/domain/event-lifecycle";
 import { hasEventManagementAccess } from "@/lib/server/auth/host-auth";
 import { dispatchBulkEventNotice } from "@/lib/server/email/dispatch";
+import { hasActivePayoutChannel } from "@/lib/server/payouts/channels";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { transitionEventSchema } from "@/lib/validation/schemas";
 
@@ -65,6 +66,33 @@ export async function POST(
       { error: `Cannot transition event from ${existing.status} to ${toStatus}` },
       { status: 400 },
     );
+  }
+
+  if (toStatus === "PUBLISHED") {
+    const { data: paidTiers } = await supabase
+      .from("ticket_tiers")
+      .select("id")
+      .eq("event_id", eventId)
+      .gt("price_centavos", 0)
+      .eq("is_active", true)
+      .limit(1);
+
+    if (
+      paidTiers &&
+      paidTiers.length > 0 &&
+      !(await hasActivePayoutChannel({
+        hostId: existing.host_id,
+        groupId: existing.group_id ?? null,
+      }))
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            "Configure at least one active PH e-wallet payout channel before publishing a paid event.",
+        },
+        { status: 400 },
+      );
+    }
   }
 
   const { data: updated, error: updateErr } = await supabase

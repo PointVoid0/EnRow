@@ -229,6 +229,52 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"payout_audit_logs": {
+                  Row: {
+                    "action": string,"actor_user_id": string,"created_at": string,"group_id": string | null,"id": string,"new_snapshot": Json | null,"owner_user_id": string | null,"payout_channel_id": string | null,"previous_snapshot": Json | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"actor_user_id": string,"created_at"?: string,"group_id"?: string | null,"id"?: string,"new_snapshot"?: Json | null,"owner_user_id"?: string | null,"payout_channel_id"?: string | null,"previous_snapshot"?: Json | null
+                  }
+                  Update: {
+                    "action"?: string,"actor_user_id"?: string,"created_at"?: string,"group_id"?: string | null,"id"?: string,"new_snapshot"?: Json | null,"owner_user_id"?: string | null,"payout_channel_id"?: string | null,"previous_snapshot"?: Json | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payout_audit_logs_payout_channel_id_fkey"
+      columns: ["payout_channel_id"]
+isOneToOne: false
+      referencedRelation: "payout_channels"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"payout_channels": {
+                  Row: {
+                    "account_name": string,"account_number": string,"created_at": string,"created_by": string,"group_id": string | null,"id": string,"is_active": boolean,"label": string,"owner_user_id": string | null,"provider": Database["public"]['Enums']["payout_provider"],"qr_image_url": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_name": string,"account_number": string,"created_at"?: string,"created_by": string,"group_id"?: string | null,"id"?: string,"is_active"?: boolean,"label": string,"owner_user_id"?: string | null,"provider": Database["public"]['Enums']["payout_provider"],"qr_image_url": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "account_name"?: string,"account_number"?: string,"created_at"?: string,"created_by"?: string,"group_id"?: string | null,"id"?: string,"is_active"?: boolean,"label"?: string,"owner_user_id"?: string | null,"provider"?: Database["public"]['Enums']["payout_provider"],"qr_image_url"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payout_channels_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "groups"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payout_channels_owner_user_id_fkey"
+      columns: ["owner_user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "avatar_url": string | null,"created_at": string,"email": string,"full_name": string,"id": string,"show_events_attended": boolean,"show_groups_joined": boolean,"updated_at": string,"username": string | null
@@ -317,14 +363,14 @@ isOneToOne: false
                   ]
                 },"tickets": {
                   Row: {
-                    "approved_at": string | null,"approved_by": string | null,"attendee_email": string,"attendee_email_normalized": string,"attendee_name": string,"attendee_org": string,"attendee_phone": string,"checked_in_at": string | null,"checked_in_by": string | null,"checked_in_by_label": string | null,"created_at": string,"email_error": string | null,"email_sent_at": string | null,"email_status": Database["public"]['Enums']["email_delivery_status"],"event_id": string,"hold_expires_at": string | null,"id": string,"payment_method": Database["public"]['Enums']["payment_method"],"payment_proof_path": string | null,"payment_ref_normalized": string | null,"qr_version": number | null,"ra10173_consent_at": string,"rejection_reason": string | null,"revocation_reason": string | null,"status": Database["public"]['Enums']["ticket_status"],"ticket_code": string,"tier_id": string,"updated_at": string,"user_id": string | null
+                    "approved_at": string | null,"approved_by": string | null,"attendee_email": string,"attendee_email_normalized": string,"attendee_name": string,"attendee_org": string,"attendee_phone": string,"checked_in_at": string | null,"checked_in_by": string | null,"checked_in_by_label": string | null,"created_at": string,"email_error": string | null,"email_sent_at": string | null,"email_status": Database["public"]['Enums']["email_delivery_status"],"event_id": string,"expected_amount_centavos": number,"hold_expires_at": string | null,"id": string,"payment_method": Database["public"]['Enums']["payment_method"],"payment_proof_path": string | null,"payment_proof_purged_at": string | null,"payment_proof_uploaded_at": string | null,"payment_ref_normalized": string | null,"payout_channel_id": string | null,"qr_version": number | null,"ra10173_consent_at": string,"rejection_reason": string | null,"revocation_reason": string | null,"status": Database["public"]['Enums']["ticket_status"],"ticket_code": string,"tier_id": string,"updated_at": string,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "approved_at"?: string | null,"approved_by"?: string | null,"attendee_email": string,"attendee_email_normalized"?: never,"attendee_name": string,"attendee_org"?: string,"attendee_phone": string,"checked_in_at"?: string | null,"checked_in_by"?: string | null,"checked_in_by_label"?: string | null,"created_at"?: string,"email_error"?: string | null,"email_sent_at"?: string | null,"email_status"?: Database["public"]['Enums']["email_delivery_status"],"event_id": string,"hold_expires_at"?: string | null,"id"?: string,"payment_method"?: Database["public"]['Enums']["payment_method"],"payment_proof_path"?: string | null,"payment_ref_normalized"?: string | null,"qr_version"?: number | null,"ra10173_consent_at": string,"rejection_reason"?: string | null,"revocation_reason"?: string | null,"status": Database["public"]['Enums']["ticket_status"],"ticket_code": string,"tier_id": string,"updated_at"?: string,"user_id"?: string | null
+                    "approved_at"?: string | null,"approved_by"?: string | null,"attendee_email": string,"attendee_email_normalized"?: never,"attendee_name": string,"attendee_org"?: string,"attendee_phone": string,"checked_in_at"?: string | null,"checked_in_by"?: string | null,"checked_in_by_label"?: string | null,"created_at"?: string,"email_error"?: string | null,"email_sent_at"?: string | null,"email_status"?: Database["public"]['Enums']["email_delivery_status"],"event_id": string,"expected_amount_centavos"?: number,"hold_expires_at"?: string | null,"id"?: string,"payment_method"?: Database["public"]['Enums']["payment_method"],"payment_proof_path"?: string | null,"payment_proof_purged_at"?: string | null,"payment_proof_uploaded_at"?: string | null,"payment_ref_normalized"?: string | null,"payout_channel_id"?: string | null,"qr_version"?: number | null,"ra10173_consent_at": string,"rejection_reason"?: string | null,"revocation_reason"?: string | null,"status": Database["public"]['Enums']["ticket_status"],"ticket_code": string,"tier_id": string,"updated_at"?: string,"user_id"?: string | null
                   }
                   Update: {
-                    "approved_at"?: string | null,"approved_by"?: string | null,"attendee_email"?: string,"attendee_email_normalized"?: never,"attendee_name"?: string,"attendee_org"?: string,"attendee_phone"?: string,"checked_in_at"?: string | null,"checked_in_by"?: string | null,"checked_in_by_label"?: string | null,"created_at"?: string,"email_error"?: string | null,"email_sent_at"?: string | null,"email_status"?: Database["public"]['Enums']["email_delivery_status"],"event_id"?: string,"hold_expires_at"?: string | null,"id"?: string,"payment_method"?: Database["public"]['Enums']["payment_method"],"payment_proof_path"?: string | null,"payment_ref_normalized"?: string | null,"qr_version"?: number | null,"ra10173_consent_at"?: string,"rejection_reason"?: string | null,"revocation_reason"?: string | null,"status"?: Database["public"]['Enums']["ticket_status"],"ticket_code"?: string,"tier_id"?: string,"updated_at"?: string,"user_id"?: string | null
+                    "approved_at"?: string | null,"approved_by"?: string | null,"attendee_email"?: string,"attendee_email_normalized"?: never,"attendee_name"?: string,"attendee_org"?: string,"attendee_phone"?: string,"checked_in_at"?: string | null,"checked_in_by"?: string | null,"checked_in_by_label"?: string | null,"created_at"?: string,"email_error"?: string | null,"email_sent_at"?: string | null,"email_status"?: Database["public"]['Enums']["email_delivery_status"],"event_id"?: string,"expected_amount_centavos"?: number,"hold_expires_at"?: string | null,"id"?: string,"payment_method"?: Database["public"]['Enums']["payment_method"],"payment_proof_path"?: string | null,"payment_proof_purged_at"?: string | null,"payment_proof_uploaded_at"?: string | null,"payment_ref_normalized"?: string | null,"payout_channel_id"?: string | null,"qr_version"?: number | null,"ra10173_consent_at"?: string,"rejection_reason"?: string | null,"revocation_reason"?: string | null,"status"?: Database["public"]['Enums']["ticket_status"],"ticket_code"?: string,"tier_id"?: string,"updated_at"?: string,"user_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -431,6 +477,9 @@ isOneToOne: false
 "search_public_directory":
 { Args: { "p_limit"?: number,"p_query": string }; Returns: Json
                            },
+"submit_payment_proof":
+{ Args: { "p_actor_user_id"?: string,"p_payment_ref_raw": string,"p_payout_channel_id": string,"p_proof_path": string,"p_ticket_id": string }; Returns: Json
+                           },
 "transfer_group_ownership":
 { Args: { "p_group_id": string,"p_new_owner_id": string }; Returns: Json
                            },
@@ -439,7 +488,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "email_delivery_status": "PENDING"|"SENT"|"FAILED","event_status": "DRAFT"|"PUBLISHED"|"REGISTRATION_CLOSED"|"COMPLETED"|"CANCELLED","event_visibility": "PUBLIC"|"UNLISTED"|"GROUP_ONLY","group_join_mode": "INSTANT"|"APPROVAL_REQUIRED","group_request_status": "PENDING"|"APPROVED"|"REJECTED"|"CANCELLED","group_role": "OWNER"|"ADMIN"|"STAFF"|"MEMBER","payment_method": "FREE"|"EWALLET"|"CASH_ONSITE","ticket_audit_action": "APPROVED"|"REJECTED"|"CHECKED_IN"|"MANUAL_CHECKIN"|"UNDO_CHECKIN"|"REVOKED"|"EMAIL_RESENT"|"RECOVERY_REQUESTED","ticket_status": "PENDING_PAYMENT"|"PENDING_VERIFICATION"|"PENDING_APPROVAL"|"ISSUED"|"CHECKED_IN"|"EXPIRED"|"REJECTED"|"REVOKED"
+            "email_delivery_status": "PENDING"|"SENT"|"FAILED","event_status": "DRAFT"|"PUBLISHED"|"REGISTRATION_CLOSED"|"COMPLETED"|"CANCELLED","event_visibility": "PUBLIC"|"UNLISTED"|"GROUP_ONLY","group_join_mode": "INSTANT"|"APPROVAL_REQUIRED","group_request_status": "PENDING"|"APPROVED"|"REJECTED"|"CANCELLED","group_role": "OWNER"|"ADMIN"|"STAFF"|"MEMBER","payment_method": "FREE"|"EWALLET"|"CASH_ONSITE","payout_provider": "GCASH"|"MAYA"|"MARIBANK"|"GOTYME"|"OTHER_EWALLET","ticket_audit_action": "APPROVED"|"REJECTED"|"CHECKED_IN"|"MANUAL_CHECKIN"|"UNDO_CHECKIN"|"REVOKED"|"EMAIL_RESENT"|"RECOVERY_REQUESTED"|"PAYMENT_PROOF_SUBMITTED","ticket_status": "PENDING_PAYMENT"|"PENDING_VERIFICATION"|"PENDING_APPROVAL"|"ISSUED"|"CHECKED_IN"|"EXPIRED"|"REJECTED"|"REVOKED"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -559,7 +608,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "email_delivery_status": ["PENDING", "SENT", "FAILED"],"event_status": ["DRAFT", "PUBLISHED", "REGISTRATION_CLOSED", "COMPLETED", "CANCELLED"],"event_visibility": ["PUBLIC", "UNLISTED", "GROUP_ONLY"],"group_join_mode": ["INSTANT", "APPROVAL_REQUIRED"],"group_request_status": ["PENDING", "APPROVED", "REJECTED", "CANCELLED"],"group_role": ["OWNER", "ADMIN", "STAFF", "MEMBER"],"payment_method": ["FREE", "EWALLET", "CASH_ONSITE"],"ticket_audit_action": ["APPROVED", "REJECTED", "CHECKED_IN", "MANUAL_CHECKIN", "UNDO_CHECKIN", "REVOKED", "EMAIL_RESENT", "RECOVERY_REQUESTED"],"ticket_status": ["PENDING_PAYMENT", "PENDING_VERIFICATION", "PENDING_APPROVAL", "ISSUED", "CHECKED_IN", "EXPIRED", "REJECTED", "REVOKED"]
+            "email_delivery_status": ["PENDING", "SENT", "FAILED"],"event_status": ["DRAFT", "PUBLISHED", "REGISTRATION_CLOSED", "COMPLETED", "CANCELLED"],"event_visibility": ["PUBLIC", "UNLISTED", "GROUP_ONLY"],"group_join_mode": ["INSTANT", "APPROVAL_REQUIRED"],"group_request_status": ["PENDING", "APPROVED", "REJECTED", "CANCELLED"],"group_role": ["OWNER", "ADMIN", "STAFF", "MEMBER"],"payment_method": ["FREE", "EWALLET", "CASH_ONSITE"],"payout_provider": ["GCASH", "MAYA", "MARIBANK", "GOTYME", "OTHER_EWALLET"],"ticket_audit_action": ["APPROVED", "REJECTED", "CHECKED_IN", "MANUAL_CHECKIN", "UNDO_CHECKIN", "REVOKED", "EMAIL_RESENT", "RECOVERY_REQUESTED", "PAYMENT_PROOF_SUBMITTED"],"ticket_status": ["PENDING_PAYMENT", "PENDING_VERIFICATION", "PENDING_APPROVAL", "ISSUED", "CHECKED_IN", "EXPIRED", "REJECTED", "REVOKED"]
           }
         }
 } as const

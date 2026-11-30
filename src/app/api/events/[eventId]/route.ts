@@ -1,5 +1,6 @@
 import { after, NextResponse } from "next/server";
 import { hasEventManagementAccess } from "@/lib/server/auth/host-auth";
+import { hasActivePayoutChannel } from "@/lib/server/payouts/channels";
 import { isOwnedPublicMediaUrl } from "@/lib/server/uploads/url-guard";
 import { z } from "zod";
 import { dispatchBulkEventNotice } from "@/lib/server/email/dispatch";
@@ -96,6 +97,23 @@ export async function PATCH(
     );
   }
 
+  if (
+    existing.status === "PUBLISHED" &&
+    input.tiers?.some((tier) => tier.priceCentavos > 0) &&
+    !(await hasActivePayoutChannel({
+      hostId: existing.host_id,
+      groupId: existing.group_id ?? null,
+    }))
+  ) {
+    return NextResponse.json(
+      {
+        error:
+          "Configure at least one active PH e-wallet payout channel before publishing paid ticket tiers.",
+      },
+      { status: 400 },
+    );
+  }
+
   const scheduleOrVenueChanged =
     (input.startsAt !== undefined && !sameMinute(input.startsAt, existing.starts_at)) ||
     (input.endsAt !== undefined && !sameMinute(input.endsAt, existing.ends_at)) ||
@@ -113,6 +131,9 @@ export async function PATCH(
         ? { requires_approval: input.requiresApproval }
         : {}),
       ...(input.maxCapacity !== undefined ? { max_capacity: input.maxCapacity } : {}),
+      ...(input.seatHoldMinutes !== undefined
+        ? { seat_hold_minutes: input.seatHoldMinutes }
+        : {}),
       ...(input.venueName !== undefined ? { venue_name: input.venueName } : {}),
       ...(input.venueAddress !== undefined ? { venue_address: input.venueAddress } : {}),
       ...(input.venueLat !== undefined ? { venue_lat: input.venueLat } : {}),
@@ -142,6 +163,7 @@ export async function PATCH(
           .update({
             name: tier.name,
             description: tier.description,
+            price_centavos: tier.priceCentavos,
             max_capacity: tier.maxCapacity,
             sort_order: i,
           })
@@ -159,7 +181,7 @@ export async function PATCH(
           event_id: eventId,
           name: tier.name,
           description: tier.description,
-          price_centavos: 0,
+          price_centavos: tier.priceCentavos,
           max_capacity: tier.maxCapacity,
           sort_order: i,
           is_active: true,

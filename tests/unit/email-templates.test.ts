@@ -48,6 +48,7 @@ vi.mock("@/lib/server/crypto/ticket-qr", () => ({
 import { dispatchTicketIssuedEmail } from "@/lib/server/email/dispatch";
 import {
   renderEventNoticeEmail,
+  renderPaymentHoldEmail,
   renderPendingApprovalEmail,
   renderRecoveryLinkEmail,
   renderRejectedEmail,
@@ -143,5 +144,34 @@ describe("Async Email Templates & Inline CID QR Rules", () => {
     await dispatchTicketIssuedEmail("44444444-4444-4444-8444-444444444444");
     expect(mintQrMock).not.toHaveBeenCalled();
     expect(sendEmailMock).not.toHaveBeenCalled();
+  });
+
+  it("renders Payment Hold email with Peso price, Asia/Manila expiry, e-wallet channels, status URL, and ZERO QR images", () => {
+    const email = renderPaymentHoldEmail({
+      event: baseEvent,
+      attendeeName: "Maria Santos",
+      tierName: "Workshop Pass",
+      expectedAmountCentavos: 25000,
+      holdExpiresAt: "2026-11-29T06:20:00Z",
+      statusUrl: "http://localhost:3000/tickets/status/paytok123",
+      payoutChannels: [
+        {
+          id: "66666666-6666-4666-8666-666666666661",
+          provider: "GCASH",
+          label: "Sample CS Council",
+          accountName: "Sample CS Council",
+          accountNumber: "0917 000 0000",
+          qrImageUrl: "/demo/mock-ewallet-qr.png",
+        },
+      ],
+    });
+
+    expect(email.html).toContain("₱250");
+    expect(email.html).toContain("Asia/Manila");
+    expect(email.html).toContain("Sample CS Council");
+    expect(email.html).toContain("0917 000 0000");
+    expect(email.html).toContain("http://localhost:3000/tickets/status/paytok123");
+    expect(email.html).not.toContain("cid:ticket-qr");
+    expect(email.html).not.toContain("data:image/png;base64");
   });
 });

@@ -5,7 +5,7 @@ export const ticketTierInputSchema = z.object({
   name: z.string().trim().min(1, "Tier name is required").max(80),
   description: z.string().trim().max(280).default(""),
   maxCapacity: z.number().int().positive().nullable().default(null),
-  priceCentavos: z.literal(0).default(0),
+  priceCentavos: z.number().int().min(0).max(100_000_000).default(0),
 });
 
 const baseEventFields = {
@@ -25,6 +25,7 @@ const baseEventFields = {
     .transform((v) => (v === "" ? null : v)),
   requiresApproval: z.boolean().default(false),
   maxCapacity: z.number().int().positive().nullable().default(null),
+  seatHoldMinutes: z.number().int().min(15).max(30).default(20),
   venueName: z.string().trim().min(2, "Venue name is required").max(160),
   venueAddress: z.string().trim().max(300).default(""),
   venueLat: z.number().min(-90).max(90).nullable().optional(),
@@ -71,6 +72,7 @@ export const updateEventSchema = z
     bannerUrl: baseEventFields.bannerUrl,
     requiresApproval: baseEventFields.requiresApproval.optional(),
     maxCapacity: baseEventFields.maxCapacity.optional(),
+    seatHoldMinutes: baseEventFields.seatHoldMinutes.optional(),
     venueName: baseEventFields.venueName.optional(),
     venueAddress: baseEventFields.venueAddress.optional(),
     venueLat: baseEventFields.venueLat,
@@ -296,4 +298,45 @@ export const addEventScannerSchema = z.object({
     .trim()
     .transform((v) => v.replace(/^@/, "").toLowerCase())
     .pipe(usernameSchema),
+});
+
+export const payoutProviderSchema = z.enum([
+  "GCASH",
+  "MAYA",
+  "MARIBANK",
+  "GOTYME",
+  "OTHER_EWALLET",
+]);
+
+export const createPayoutChannelSchema = z.object({
+  groupId: z.string().uuid().nullable().optional().default(null),
+  provider: payoutProviderSchema,
+  label: z.string().trim().min(2, "Channel label is required").max(80),
+  accountName: z.string().trim().min(2, "Account name is required").max(120),
+  accountNumber: z.string().trim().min(4, "Account number is required").max(40),
+  qrImageUrl: z.string().trim().min(1, "QR image is required").max(500),
+});
+
+export const updatePayoutChannelSchema = z.object({
+  provider: payoutProviderSchema.optional(),
+  label: z.string().trim().min(2, "Channel label is required").max(80).optional(),
+  accountName: z.string().trim().min(2, "Account name is required").max(120).optional(),
+  accountNumber: z.string().trim().min(4, "Account number is required").max(40).optional(),
+  qrImageUrl: z.string().trim().min(1, "QR image is required").max(500).optional(),
+  isActive: z.boolean().optional(),
+});
+
+export const submitPaymentProofSchema = z.object({
+  ticketId: z.string().uuid(),
+  payoutChannelId: z.string().uuid(),
+  paymentReference: z
+    .string()
+    .trim()
+    .min(4, "Payment reference must be at least 4 characters")
+    .max(80)
+    .refine(
+      (val) => val.replace(/[^a-zA-Z0-9]/g, "").length >= 4,
+      "Payment reference must contain at least 4 letters or digits",
+    ),
+  statusToken: z.string().trim().min(16).max(200).optional(),
 });

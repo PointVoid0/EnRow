@@ -97,7 +97,10 @@ export default async function PublicEventPage({
     tiers: PublicTierOption[];
   } | null;
 
-  const tiers = availability?.tiers ?? [];
+  const tiers = (availability?.tiers ?? []).map((t) => ({
+    ...t,
+    price_centavos: t.price_centavos ?? 0,
+  }));
   const allTiersFull =
     tiers.length > 0 &&
     tiers.every((t) => t.remaining_seats !== null && t.remaining_seats <= 0);
@@ -345,6 +348,7 @@ export default async function PublicEventPage({
                       eventId={eventRow.id}
                       tiers={tiers}
                       requiresApproval={eventRow.requires_approval}
+                      seatHoldMinutes={eventRow.seat_hold_minutes ?? 20}
                       lockedEmail={
                         eventRow.visibility === "GROUP_ONLY" ? (user?.email ?? null) : null
                       }

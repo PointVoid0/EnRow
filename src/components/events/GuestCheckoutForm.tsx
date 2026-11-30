@@ -4,18 +4,21 @@ import { CheckCircle2, MailCheck } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { formatPesoFromCentavos } from "@/lib/domain/formatters";
 
 export interface PublicTierOption {
   tier_id: string;
   name: string;
   description: string;
   remaining_seats: number | null;
+  price_centavos?: number;
 }
 
 export function GuestCheckoutForm({
   eventId,
   tiers,
   requiresApproval,
+  seatHoldMinutes = 20,
   lockedEmail,
   initialFullName,
   initialEmail,
@@ -24,6 +27,7 @@ export function GuestCheckoutForm({
   eventId: string;
   tiers: PublicTierOption[];
   requiresApproval: boolean;
+  seatHoldMinutes?: number;
   lockedEmail?: string | null;
   initialFullName?: string | null;
   initialEmail?: string | null;
@@ -44,6 +48,9 @@ export function GuestCheckoutForm({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmedMessage, setConfirmedMessage] = useState<string | null>(null);
+
+  const selectedTier = tiers.find((t) => t.tier_id === tierId) ?? tiers[0];
+  const selectedPriceCentavos = selectedTier?.price_centavos ?? 0;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -115,11 +122,19 @@ export function GuestCheckoutForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      {requiresApproval && (
+      {selectedPriceCentavos > 0 ? (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-950">
+          E-wallet payment required: reserving holds your seat for {seatHoldMinutes} minutes while you pay{" "}
+          <strong className="font-mono tabular-nums">
+            {formatPesoFromCentavos(selectedPriceCentavos)}
+          </strong>{" "}
+          and upload your receipt.
+        </div>
+      ) : requiresApproval ? (
         <div className="rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs font-medium text-blue-900">
           Host approval required: your seat is held while the event host reviews your registration.
         </div>
-      )}
+      ) : null}
 
       {error && (
         <div
@@ -156,9 +171,13 @@ export function GuestCheckoutForm({
         >
           {tiers.map((tier) => {
             const soldOut = tier.remaining_seats !== null && tier.remaining_seats <= 0;
+            const priceLabel =
+              (tier.price_centavos ?? 0) > 0
+                ? formatPesoFromCentavos(tier.price_centavos ?? 0)
+                : "Free";
             return (
               <option key={tier.tier_id} value={tier.tier_id} disabled={soldOut}>
-                {tier.name}
+                {tier.name} · {priceLabel}
                 {tier.remaining_seats === null
                   ? " (Unlimited)"
                   : soldOut
@@ -272,7 +291,11 @@ export function GuestCheckoutForm({
         className="w-full"
       >
         <CheckCircle2 className="h-4 w-4" />
-        {submitting ? "Reserving seat..." : "Reserve seat"}
+        {submitting
+          ? "Reserving seat..."
+          : selectedPriceCentavos > 0
+            ? `Reserve seat & pay ${formatPesoFromCentavos(selectedPriceCentavos)}`
+            : "Reserve seat"}
       </Button>
     </form>
   );

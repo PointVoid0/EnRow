@@ -14,6 +14,7 @@ export interface EditableTier {
   name: string;
   description: string;
   maxCapacity: string;
+  priceCentavos?: number;
 }
 
 export interface ManagedGroupOption {
@@ -33,6 +34,7 @@ export interface EditableEvent {
   bannerUrl?: string | null;
   requiresApproval: boolean;
   maxCapacity: string;
+  seatHoldMinutes?: number;
   venueName: string;
   venueAddress: string;
   venueLat: number | null;
@@ -74,6 +76,9 @@ export function EventEditorForm({
     initialEvent?.requiresApproval ?? false,
   );
   const [maxCapacity, setMaxCapacity] = useState(initialEvent?.maxCapacity ?? "");
+  const [seatHoldInput, setSeatHoldInput] = useState(
+    String(initialEvent?.seatHoldMinutes ?? 20),
+  );
   const [venueName, setVenueName] = useState(initialEvent?.venueName ?? "");
   const [venueAddress, setVenueAddress] = useState(initialEvent?.venueAddress ?? "");
   const [venueLat, setVenueLat] = useState<number | null>(initialEvent?.venueLat ?? null);
@@ -88,8 +93,13 @@ export function EventEditorForm({
       initialEvent?.endsAt ?? new Date(Date.now() + 7 * 86_400_000 + 3 * 3_600_000).toISOString(),
     ),
   );
-  const [tiers, setTiers] = useState<EditableTier[]>(
-    initialEvent?.tiers ?? [{ name: "General Admission", description: "", maxCapacity: "" }],
+  const [tiers, setTiers] = useState<Array<EditableTier & { pricePesos: string }>>(() =>
+    (initialEvent?.tiers ?? [{ name: "General Admission", description: "", maxCapacity: "", priceCentavos: 0 }]).map(
+      (t) => ({
+        ...t,
+        pricePesos: ((t.priceCentavos ?? 0) / 100).toString(),
+      }),
+    ),
   );
 
   const [saving, setSaving] = useState(false);
@@ -133,6 +143,7 @@ export function EventEditorForm({
         bannerUrl: bannerUrl || null,
         requiresApproval,
         maxCapacity: maxCapacity.trim() ? Number(maxCapacity) : null,
+        seatHoldMinutes: seatHoldInput.trim() ? Number(seatHoldInput) : 20,
         venueName,
         venueAddress,
         venueLat,
@@ -140,13 +151,20 @@ export function EventEditorForm({
         timezone: "Asia/Manila",
         startsAt: new Date(startsAt).toISOString(),
         endsAt: new Date(endsAt).toISOString(),
-        tiers: tiers.map((t) => ({
-          ...(t.id ? { id: t.id } : {}),
-          name: t.name,
-          description: t.description,
-          maxCapacity: t.maxCapacity.trim() ? Number(t.maxCapacity) : null,
-          priceCentavos: 0 as const,
-        })),
+        tiers: tiers.map((t) => {
+          const parsedPesos = Number(t.pricePesos);
+          const centavos =
+            t.pricePesos.trim().length > 0 && Number.isFinite(parsedPesos)
+              ? Math.max(0, Math.round(parsedPesos * 100))
+              : 0;
+          return {
+            ...(t.id ? { id: t.id } : {}),
+            name: t.name,
+            description: t.description,
+            maxCapacity: t.maxCapacity.trim() ? Number(t.maxCapacity) : null,
+            priceCentavos: centavos,
+          };
+        }),
       };
 
       const res = await fetch(
@@ -165,6 +183,7 @@ export function EventEditorForm({
           name: string;
           description: string | null;
           max_capacity: number | null;
+          price_centavos?: number;
         }>;
         error?: string;
       };
@@ -184,6 +203,8 @@ export function EventEditorForm({
               name: t.name,
               description: t.description ?? "",
               maxCapacity: t.max_capacity === null ? "" : String(t.max_capacity),
+              priceCentavos: t.price_centavos ?? 0,
+              pricePesos: ((t.price_centavos ?? 0) / 100).toString(),
             })),
           );
         }
@@ -296,9 +317,9 @@ export function EventEditorForm({
           </div>
 
           <div>
-            <label htmlFor="ev-banner-upload" className="block text-sm font-medium text-ink">
+            <span className="block text-sm font-medium text-ink">
               Event banner <span className="text-muted">(optional)</span>
-            </label>
+            </span>
             <div className="mt-1.5 flex flex-wrap items-center gap-2.5">
               <label
                 htmlFor="ev-banner-upload"
@@ -439,6 +460,20 @@ export function EventEditorForm({
               className="mt-1.5 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-accent"
             />
           </div>
+          <div>
+            <label htmlFor="ev-hold-minutes" className="block text-sm font-medium text-ink">
+              Seat hold window (minutes, 15–30)
+            </label>
+            <input
+              id="ev-hold-minutes"
+              type="number"
+              min={15}
+              max={30}
+              value={seatHoldInput}
+              onChange={(e) => setSeatHoldInput(e.target.value)}
+              className="mt-1.5 w-full rounded-lg border border-border bg-surface px-3 py-2 font-mono text-sm text-ink outline-none focus:border-accent"
+            />
+          </div>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -515,14 +550,14 @@ export function EventEditorForm({
 
         <div className="space-y-3 border-t border-border pt-6">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-ink">Ticket tiers (Free in Phase 1)</h2>
+            <h2 className="text-base font-bold text-ink">Ticket tiers (₱0 = Free)</h2>
             <Button
               size="sm"
               variant="secondary"
               onClick={() =>
                 setTiers((prev) => [
                   ...prev,
-                  { name: "", description: "", maxCapacity: "" },
+                  { name: "", description: "", maxCapacity: "", priceCentavos: 0, pricePesos: "0" },
                 ])
               }
             >
@@ -534,7 +569,7 @@ export function EventEditorForm({
           {tiers.map((tier, idx) => (
             <div
               key={tier.id ?? idx}
-              className="grid items-end gap-3 rounded-xl border border-border bg-subtle/40 p-3 sm:grid-cols-[1.2fr_1.4fr_0.8fr_auto]"
+              className="grid items-end gap-3 rounded-xl border border-border bg-subtle/40 p-3 sm:grid-cols-[1.1fr_1.3fr_0.7fr_0.7fr_auto]"
             >
               <div>
                 <label className="block text-xs font-medium text-muted">Tier name</label>
@@ -565,6 +600,31 @@ export function EventEditorForm({
                     )
                   }
                   className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-1.5 text-sm text-ink"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor={`tier-price-${idx}`}
+                  className="block text-xs font-medium text-muted"
+                >
+                  Price (₱ PHP)
+                </label>
+                <input
+                  id={`tier-price-${idx}`}
+                  aria-label={`Tier ${idx + 1} price (PHP)`}
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  value={tier.pricePesos}
+                  onChange={(e) => {
+                    const nextVal = e.target.value;
+                    setTiers((prev) =>
+                      prev.map((item, i) =>
+                        i === idx ? { ...item, pricePesos: nextVal } : item,
+                      ),
+                    );
+                  }}
+                  className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-1.5 font-mono text-sm text-ink"
                 />
               </div>
               <div>

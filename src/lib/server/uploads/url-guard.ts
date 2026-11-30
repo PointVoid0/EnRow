@@ -1,6 +1,6 @@
 import { getPublicEnv } from "@/lib/env";
 
-export type OwnedMediaFolder = "avatars" | "group-avatars" | "event-banners";
+export type OwnedMediaFolder = "avatars" | "group-avatars" | "event-banners" | "payout-qrs";
 
 /**
  * Verifies that a supplied public-media URL belongs to this project's `public-media`

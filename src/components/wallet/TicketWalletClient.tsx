@@ -133,7 +133,7 @@ export function TicketWalletClient({
 
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-subtle px-3 py-2 text-xs">
                     <span className="font-medium text-ink">
-                      {ticket.tierName} · {formatPeso(ticket.priceCentavos)}
+                      {ticket.tierName} · {formatPeso(ticket.expectedAmountCentavos ?? ticket.priceCentavos)}
                     </span>
                     <span className="font-mono font-semibold text-ink tabular-nums">
                       {ticket.ticketCode}

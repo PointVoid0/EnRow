@@ -48,6 +48,9 @@ export default async function DashboardLayout({
               <Link href="/dashboard/groups" className="text-muted hover:text-ink">
                 Groups
               </Link>
+              <Link href="/dashboard/payouts" className="text-muted hover:text-ink">
+                Payouts
+              </Link>
               <Link href="/search" className="text-muted hover:text-ink">
                 Search
               </Link>

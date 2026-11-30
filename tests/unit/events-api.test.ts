@@ -26,6 +26,14 @@ vi.mock("@/lib/server/email/dispatch", () => ({
   dispatchBulkEventNotice: dispatchBulkMock,
 }));
 
+const { mockHasActivePayout } = vi.hoisted(() => ({
+  mockHasActivePayout: vi.fn().mockResolvedValue(true),
+}));
+
+vi.mock("@/lib/server/payouts/channels", () => ({
+  hasActivePayoutChannel: mockHasActivePayout,
+}));
+
 vi.mock("@/lib/supabase/server", () => ({
   createServerSupabaseClient: async () => ({
     auth: { getUser: mockUser },
@@ -54,6 +62,11 @@ vi.mock("@/lib/supabase/server", () => ({
           select: () => ({
             eq: () => ({
               order: vi.fn().mockResolvedValue({ data: [], error: null }),
+              gt: () => ({
+                eq: () => ({
+                  limit: vi.fn().mockResolvedValue({ data: [{ id: "tier-paid" }], error: null }),
+                }),
+              }),
             }),
           }),
         };
@@ -230,5 +243,27 @@ describe("Event Management & Lifecycle APIs", () => {
     );
     expect(shiftedRes.status).toBe(200);
     expect(dispatchBulkMock).toHaveBeenCalledWith(eventId, "RESCHEDULED");
+  });
+
+  it("blocks publishing a paid event without an active payout channel (400)", async () => {
+    const eventId = "22222222-2222-4222-8222-222222222222";
+    const hostId = "11111111-1111-4111-8111-111111111111";
+    mockUser.mockResolvedValue({ data: { user: { id: hostId } } });
+    mockHasActivePayout.mockResolvedValueOnce(false);
+    mockEventsTable.selectSingle.mockResolvedValueOnce({
+      data: { id: eventId, status: "DRAFT", host_id: hostId, group_id: null },
+      error: null,
+    });
+
+    const res = await transitionEventPost(
+      new Request(`http://localhost:3000/api/events/${eventId}/transition`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ toStatus: "PUBLISHED" }),
+      }),
+      { params: Promise.resolve({ eventId }) },
+    );
+
+    expect(res.status).toBe(400);
   });
 });

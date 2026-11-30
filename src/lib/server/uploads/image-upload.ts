@@ -101,39 +101,48 @@ export async function validateAndSanitizeImage(
     );
   }
 
-  // Re-encode without .withMetadata() to strip all EXIF, GPS, and embedded comments
-  const pipeline = sharp(buffer, { limitInputPixels: 25_000_000 })
-    .rotate()
-    .resize(options.maxWidth, options.maxHeight, {
-      fit: options.fit,
-      withoutEnlargement: true,
-    });
-
   let cleanBuffer: Buffer;
   let mimeType: AllowedImageMime;
   let extension: "jpg" | "png" | "webp";
+  let outWidth = 0;
+  let outHeight = 0;
 
-  if (fmt === "jpeg") {
-    cleanBuffer = await pipeline.jpeg({ quality: 86, mozjpeg: true }).toBuffer();
-    mimeType = "image/jpeg";
-    extension = "jpg";
-  } else if (fmt === "png") {
-    cleanBuffer = await pipeline.png({ compressionLevel: 9 }).toBuffer();
-    mimeType = "image/png";
-    extension = "png";
-  } else {
-    cleanBuffer = await pipeline.webp({ quality: 86 }).toBuffer();
-    mimeType = "image/webp";
-    extension = "webp";
+  try {
+    // Re-encode without .withMetadata() to strip all EXIF, GPS, and embedded comments
+    const pipeline = sharp(buffer, { limitInputPixels: 25_000_000 })
+      .rotate()
+      .resize(options.maxWidth, options.maxHeight, {
+        fit: options.fit,
+        withoutEnlargement: true,
+      });
+
+    if (fmt === "jpeg") {
+      cleanBuffer = await pipeline.jpeg({ quality: 86, mozjpeg: true }).toBuffer();
+      mimeType = "image/jpeg";
+      extension = "jpg";
+    } else if (fmt === "png") {
+      cleanBuffer = await pipeline.png({ compressionLevel: 9 }).toBuffer();
+      mimeType = "image/png";
+      extension = "png";
+    } else {
+      cleanBuffer = await pipeline.webp({ quality: 86 }).toBuffer();
+      mimeType = "image/webp";
+      extension = "webp";
+    }
+
+    const outMeta = await sharp(cleanBuffer).metadata();
+    outWidth = outMeta.width ?? 0;
+    outHeight = outMeta.height ?? 0;
+  } catch {
+    throw new ImageUploadError("Invalid or corrupted image file.", 400);
   }
 
-  const outMeta = await sharp(cleanBuffer).metadata();
   return {
     buffer: cleanBuffer,
     mimeType,
     extension,
-    width: outMeta.width ?? 0,
-    height: outMeta.height ?? 0,
+    width: outWidth,
+    height: outHeight,
   };
 }
 
