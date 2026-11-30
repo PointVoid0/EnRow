@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  /* Arctic / Glacier / Winterstorm Retro-Modern Palette (docs/Front-End swatches) */
+  /* Arctic / Glacier / Winterstorm Retro-Modern Palette */
   --bg-canvas: #ebf4f8;
   --bg-surface: #f7fbfd;
   --bg-subtle: #d6ebf3;

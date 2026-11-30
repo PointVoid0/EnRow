@@ -78,7 +78,9 @@ EnRow uses a **Unified Full-Stack TypeScript Architecture** centered on **Next.j
 
 ## Project Documentation
 
-- [EnRow Project Specification & Architecture Brief (v3.1 — Google Docs)](https://docs.google.com/document/d/1YDpuybp9OeejQcx4QDsNk5rDHkU-GsBlei_W9ru_p7Q/edit)
+- [CONTRIBUTING.md](CONTRIBUTING.md) — Branch protection, pull request discipline, and repository safety
+- [AGENTS.md](AGENTS.md) — EnRow `v3.1` architectural, cryptographic, and RA 10173 privacy invariants
+- [docs/Local Testing Guide.md](docs/Local%20Testing%20Guide.md) — Local Supabase, Mailpit, and verification instructions
 
 ---
 
@@ -132,7 +134,7 @@ To report a security vulnerability, contact the Lead Architect privately. Never 
 
 ## Contributing Rules
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before starting development. AI coding assistants must also comply with [AGENTS.md](AGENTS.md) (and [GEMINI.md](GEMINI.md) when running inside Antigravity / Gemini).
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before starting development. AI coding assistants must also comply with [AGENTS.md](AGENTS.md).
 
 1. Branch off `main` using the project naming conventions in [CONTRIBUTING.md](CONTRIBUTING.md).
 2. Follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `sec:`, `docs:`, `test:`, `refactor:`, `chore:`).
@@ -143,7 +145,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before starting development. AI coding a
 
 ## Local Testing Guide
 
-For full environment setup, local Supabase + Mailpit email inspection (inline CID QR testing), mobile `360px` gate scanner simulation, and end-to-end visual QA checklists, follow [docs/LOCAL_TESTING_GUIDE.md](docs/LOCAL_TESTING_GUIDE.md).
+For full environment setup, local Supabase + Mailpit email inspection (inline CID QR testing), mobile `360px` gate scanner simulation, and end-to-end visual QA checklists, follow [docs/Local Testing Guide.md](docs/Local%20Testing%20Guide.md).
 
 Quick start once dependencies and Docker Desktop are installed:
 
