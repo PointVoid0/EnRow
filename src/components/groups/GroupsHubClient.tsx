@@ -308,7 +308,7 @@ export function GroupsHubClient({
                     Public Showcase
                   </Link>
                   <Link
-                    href={`/dashboard/groups/${group.id}`}
+                    href={`/dashboard/groups/${group.slug}`}
                     className="enrow-pressable inline-flex min-h-[38px] items-center rounded-lg bg-subtle px-3.5 py-1.5 text-xs font-semibold text-ink hover:bg-slate-200"
                   >
                     Open Workspace

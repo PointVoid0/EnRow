@@ -57,19 +57,33 @@ export default async function SearchPage({
           >
             EnRow
           </Link>
-          <div className="flex items-center gap-3 text-sm font-medium">
+          <div className="flex flex-wrap items-center gap-3 text-sm font-medium">
             <Link href="/events" className="text-ink hover:text-accent">
               Events
             </Link>
-            {user && (
+            {user ? (
               <>
-                <Link href="/wallet" className="text-ink hover:text-accent">
+                <Link href="/dashboard?tab=wallet" className="text-ink hover:text-accent">
                   Ticket Wallet
                 </Link>
-                <Link href="/dashboard" className="text-ink hover:text-accent">
+                <Link
+                  href="/dashboard"
+                  className="enrow-pressable rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-subtle"
+                >
                   Dashboard
                 </Link>
               </>
+            ) : (
+              <Link
+                href={
+                  initialQuery
+                    ? `/login?next=${encodeURIComponent(`/search?q=${initialQuery}`)}`
+                    : "/login?next=%2Fsearch"
+                }
+                className="enrow-pressable rounded-lg border border-accent bg-accent px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover"
+              >
+                Sign in
+              </Link>
             )}
           </div>
         </div>

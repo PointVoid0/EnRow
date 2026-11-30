@@ -57,7 +57,7 @@ export default async function UpcomingEventsPage() {
             {user ? (
               <>
                 <Link
-                  href="/wallet"
+                  href="/dashboard?tab=wallet"
                   className="enrow-pressable rounded-lg px-3 py-2 text-sm font-semibold text-ink hover:bg-subtle"
                 >
                   Ticket Wallet

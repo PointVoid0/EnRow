@@ -11,6 +11,7 @@ import {
 } from "@/components/groups/GroupWorkspaceClient";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { groupSlugSchema } from "@/lib/validation/schemas";
 
 const uuidSchema = z.string().uuid();
 
@@ -46,12 +47,9 @@ interface JoinReqDbRow {
 export default async function GroupWorkspacePage({
   params,
 }: {
-  params: Promise<{ groupId: string }>;
+  params: Promise<{ groupSlug: string }>;
 }) {
-  const { groupId } = await params;
-  if (!uuidSchema.safeParse(groupId).success) {
-    notFound();
-  }
+  const { groupSlug: rawKey } = await params;
 
   const supabase = await createServerSupabaseClient();
   const {
@@ -59,31 +57,62 @@ export default async function GroupWorkspacePage({
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect(`/login?next=${encodeURIComponent(`/dashboard/groups/${groupId}`)}`);
-  }
-
-  const { data: membership } = await supabase
-    .from("group_members")
-    .select("role")
-    .eq("group_id", groupId)
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  if (!membership) {
-    redirect("/dashboard/groups");
+    redirect(`/login?next=${encodeURIComponent(`/dashboard/groups/${rawKey}`)}`);
   }
 
   const admin = createAdminSupabaseClient();
+
+  if (uuidSchema.safeParse(rawKey).success) {
+    const { data: legacyGroup } = await admin
+      .from("groups")
+      .select("id, slug")
+      .eq("id", rawKey)
+      .maybeSingle();
+
+    if (!legacyGroup) {
+      notFound();
+    }
+
+    const { data: legacyMembership } = await supabase
+      .from("group_members")
+      .select("role")
+      .eq("group_id", legacyGroup.id)
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (!legacyMembership) {
+      redirect("/dashboard/groups");
+    }
+
+    redirect(`/dashboard/groups/${legacyGroup.slug}`);
+  }
+
+  const slugParsed = groupSlugSchema.safeParse(rawKey.toLowerCase());
+  if (!slugParsed.success) {
+    notFound();
+  }
+
   const { data: group } = await admin
     .from("groups")
     .select(
       "id, name, slug, description, avatar_url, max_members, join_mode, join_code, archived_at",
     )
-    .eq("id", groupId)
+    .eq("slug", slugParsed.data)
     .maybeSingle();
 
   if (!group) {
     notFound();
+  }
+
+  const { data: membership } = await supabase
+    .from("group_members")
+    .select("role")
+    .eq("group_id", group.id)
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (!membership) {
+    redirect("/dashboard/groups");
   }
 
   const myRole = membership.role as GroupRoleType;
@@ -95,12 +124,12 @@ export default async function GroupWorkspacePage({
       .select(
         "user_id, role, joined_at, profiles!group_members_user_id_fkey(username, full_name, avatar_url)",
       )
-      .eq("group_id", groupId)
+      .eq("group_id", group.id)
       .order("joined_at", { ascending: true }),
     admin
       .from("events")
       .select("id, slug, title, status, visibility, starts_at, venue_name")
-      .eq("group_id", groupId)
+      .eq("group_id", group.id)
       .order("starts_at", { ascending: false }),
   ]);
 
@@ -114,7 +143,7 @@ export default async function GroupWorkspacePage({
         .select(
           "id, target_email_normalized, invited_role, is_member_referral, admin_approved_at, expires_at, target_profile:profiles!group_invites_target_user_id_fkey(username, full_name), inviter_profile:profiles!group_invites_invited_by_fkey(username, full_name)",
         )
-        .eq("group_id", groupId)
+        .eq("group_id", group.id)
         .eq("status", "PENDING")
         .order("created_at", { ascending: false }),
       admin
@@ -122,7 +151,7 @@ export default async function GroupWorkspacePage({
         .select(
           "id, user_id, created_at, profiles!group_join_requests_user_id_fkey(username, full_name, avatar_url)",
         )
-        .eq("group_id", groupId)
+        .eq("group_id", group.id)
         .eq("status", "PENDING")
         .order("created_at", { ascending: false }),
     ]);

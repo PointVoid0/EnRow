@@ -87,7 +87,10 @@ describe("QA fixes — Welcome landing, slide-in AuthDrawer & ForgotPassword rel
     const userLink = screen.getByRole("link", { name: /@maria_santos/i });
     expect(userLink).toHaveAttribute("href", "/dashboard");
 
-    expect(screen.getByRole("link", { name: /ticket wallet/i })).toHaveAttribute("href", "/wallet");
+    expect(screen.getByRole("link", { name: /ticket wallet/i })).toHaveAttribute(
+      "href",
+      "/dashboard?tab=wallet",
+    );
     expect(screen.queryByRole("link", { name: /^profile$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^profile$/i })).not.toBeInTheDocument();
   });

@@ -59,15 +59,16 @@ export function GroupJoinClient({
         ok?: boolean;
         outcome?: string;
         groupId?: string;
+        slug?: string;
         error?: string;
       };
       if (!response.ok || !payload.ok) {
         setStatusMessage({ kind: "err", text: payload.error ?? "Unable to process join request." });
         return;
       }
-      if (payload.outcome === "JOINED" && payload.groupId) {
+      if (payload.outcome === "JOINED" && (payload.slug || payload.groupId)) {
         setStatusMessage({ kind: "ok", text: `You joined ${group!.name}! Redirecting...` });
-        router.push(`/dashboard/groups/${payload.groupId}`);
+        router.push(`/dashboard/groups/${payload.slug ?? group!.slug}`);
         router.refresh();
         return;
       }

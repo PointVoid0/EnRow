@@ -77,6 +77,7 @@ vi.mock("@/lib/server/tickets/status-token", () => ({
 
 import { POST as signoutPost } from "@/app/auth/signout/route";
 import { POST as registerPost } from "@/app/api/events/[eventId]/register/route";
+import { DashboardTabsClient } from "@/components/dashboard/DashboardTabsClient";
 import { GuestCheckoutForm } from "@/components/events/GuestCheckoutForm";
 import { TicketWalletClient } from "@/components/wallet/TicketWalletClient";
 import { getUserWalletTickets } from "@/lib/server/tickets/wallet";
@@ -140,9 +141,75 @@ describe("QA-P1+P2-007: signout home, events link, checkout autofill & wallet ti
     await waitFor(() => {
       expect(screen.getByRole("link", { name: /open ticket wallet/i })).toHaveAttribute(
         "href",
-        "/wallet",
+        "/dashboard?tab=wallet",
       );
     });
+  });
+
+  it("switches dashboard view cleanly between Your Events and Ticket Wallet tabs in-place", () => {
+    const replaceStateSpy = vi.spyOn(window.history, "replaceState");
+
+    render(
+      <DashboardTabsClient
+        initialTab="events"
+        events={[
+          {
+            id: "22222222-2222-4222-8222-222222222222",
+            slug: "arctic-summit-2026",
+            title: "Arctic Summit 2026",
+            status: "PUBLISHED",
+            visibility: "PUBLIC",
+            groupName: "Sample CS Student Council",
+            startsAt: "2027-03-10T09:00:00.000Z",
+            endsAt: "2027-03-10T17:00:00.000Z",
+            timezone: "Asia/Manila",
+            venueName: "Manila Ice Hall",
+          },
+        ]}
+        upcomingTickets={[
+          {
+            id: "44444444-4444-4444-8444-444444444444",
+            ticketCode: "ENR-TEST-1001",
+            status: "ISSUED",
+            attendeeName: "Maria Santos",
+            attendeeOrg: "UP",
+            tierName: "General Admission",
+            priceCentavos: 0,
+            holdExpiresAt: null,
+            checkedInAt: null,
+            rejectionReason: null,
+            revocationReason: null,
+            qrPayload: "v1.evt.tkt.sig",
+            event: {
+              id: "22222222-2222-4222-8222-222222222222",
+              slug: "arctic-summit-2026",
+              title: "Arctic Wallet Pass Event",
+              status: "PUBLISHED",
+              venueName: "Manila Ice Hall",
+              venueAddress: "Manila",
+              venueLat: null,
+              venueLng: null,
+              timezone: "Asia/Manila",
+              startsAt: "2027-03-10T09:00:00.000Z",
+              endsAt: "2027-03-10T17:00:00.000Z",
+            },
+          },
+        ]}
+        pastTickets={[]}
+      />,
+    );
+
+    expect(screen.getByText("Arctic Summit 2026")).toBeInTheDocument();
+    expect(screen.queryByText("Arctic Wallet Pass Event")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: /ticket wallet/i }));
+    expect(screen.getByText("Arctic Wallet Pass Event")).toBeInTheDocument();
+    expect(screen.queryByText("Arctic Summit 2026")).not.toBeInTheDocument();
+    expect(replaceStateSpy).toHaveBeenCalledWith(null, "", "/dashboard?tab=wallet");
+
+    fireEvent.click(screen.getByRole("tab", { name: /your events/i }));
+    expect(screen.getByText("Arctic Summit 2026")).toBeInTheDocument();
+    expect(replaceStateSpy).toHaveBeenCalledWith(null, "", "/dashboard");
   });
 
   it("runs link_verified_guest_tickets when loading wallet and links user_id on DUPLICATE_EMAIL", async () => {

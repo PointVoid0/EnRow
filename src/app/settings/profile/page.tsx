@@ -32,7 +32,7 @@ export default async function ProfileSettingsPage() {
             <Link href="/events" className="text-ink hover:text-accent">
               Events
             </Link>
-            <Link href="/wallet" className="text-ink hover:text-accent">
+            <Link href="/dashboard?tab=wallet" className="text-ink hover:text-accent">
               Ticket Wallet
             </Link>
             <Link href="/search" className="text-ink hover:text-accent">

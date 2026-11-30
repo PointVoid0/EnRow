@@ -104,7 +104,7 @@ export default async function WalletTicketDetailPage({
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect("/login?next=/wallet");
+    redirect("/login?next=%2Fdashboard%3Ftab%3Dwallet");
   }
 
   const { ticketId } = await params;
@@ -124,7 +124,7 @@ export default async function WalletTicketDetailPage({
     <div className="min-h-screen bg-canvas text-ink">
       <header className="border-b border-border bg-surface">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-4">
-          <Link href="/wallet" className="text-sm font-semibold text-accent hover:underline">
+          <Link href="/dashboard?tab=wallet" className="text-sm font-semibold text-accent hover:underline">
             &larr; Back to Ticket Wallet
           </Link>
           <Link href="/search" className="text-sm font-medium text-ink hover:text-accent">

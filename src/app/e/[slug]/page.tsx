@@ -5,7 +5,7 @@ import { GuestCheckoutForm, type PublicTierOption } from "@/components/events/Gu
 import { TicketRecoveryModal } from "@/components/events/TicketRecoveryModal";
 import { VenueMap } from "@/components/maps/VenueMap";
 import { Badge } from "@/components/ui/Badge";
-import { buildOsmMapUrl, formatEventTimeRange } from "@/lib/domain/formatters";
+import { buildOsmMapUrl, formatEventTimeRange, isTimestampInPast } from "@/lib/domain/formatters";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
@@ -112,7 +112,7 @@ export default async function PublicEventPage({
       ? buildOsmMapUrl(eventRow.venue_lat, eventRow.venue_lng)
       : null;
 
-  const isEnded = new Date(eventRow.ends_at).getTime() <= Date.now();
+  const isEnded = isTimestampInPast(eventRow.ends_at);
   const canRegister =
     eventRow.status === "PUBLISHED" && !isSoldOut && !isEnded && tiers.length > 0;
 
@@ -123,13 +123,31 @@ export default async function PublicEventPage({
           <Link href={user ? "/dashboard" : "/"} className="text-sm font-bold text-accent">
             EnRow — Verified Event Ticketing &amp; Fast Check-In
           </Link>
-          <nav className="flex items-center gap-3 text-sm font-medium">
+          <nav className="flex flex-wrap items-center gap-3 text-sm font-medium">
             <Link href="/events" className="text-ink hover:text-accent">
               Events
             </Link>
-            {user && (
-              <Link href="/wallet" className="text-ink hover:text-accent">
-                Ticket Wallet
+            <Link href="/search" className="text-ink hover:text-accent">
+              Search
+            </Link>
+            {user ? (
+              <>
+                <Link href="/dashboard?tab=wallet" className="text-ink hover:text-accent">
+                  Ticket Wallet
+                </Link>
+                <Link
+                  href="/dashboard"
+                  className="enrow-pressable rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-subtle"
+                >
+                  Dashboard
+                </Link>
+              </>
+            ) : (
+              <Link
+                href={`/login?next=${encodeURIComponent(`/e/${eventRow.slug}`)}`}
+                className="enrow-pressable rounded-lg border border-accent bg-accent px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover"
+              >
+                Sign in
               </Link>
             )}
           </nav>
@@ -297,7 +315,7 @@ export default async function PublicEventPage({
                     View your pass
                   </Link>
                   <Link
-                    href="/wallet"
+                    href="/dashboard?tab=wallet"
                     className="enrow-pressable rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-ink hover:bg-subtle"
                   >
                     Open Ticket Wallet

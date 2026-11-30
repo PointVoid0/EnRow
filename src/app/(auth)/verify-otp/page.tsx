@@ -180,11 +180,11 @@ function VerifyOtpForm() {
               </p>
             )}
           </div>
-          {groupJoinResult?.outcome === "JOINED" && groupJoinResult.groupId && (
+          {groupJoinResult?.outcome === "JOINED" && (groupJoinResult.slug || groupJoinResult.groupId) && (
             <button
               type="button"
               onClick={() => {
-                router.replace(`/dashboard/groups/${groupJoinResult.groupId}`);
+                router.replace(`/dashboard/groups/${groupJoinResult.slug ?? groupJoinResult.groupId}`);
                 router.refresh();
               }}
               className="enrow-pressable inline-flex w-full items-center justify-center rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-900 hover:bg-emerald-100"
@@ -196,7 +196,7 @@ function VerifyOtpForm() {
             <button
               type="button"
               onClick={() => {
-                router.replace("/wallet");
+                router.replace("/dashboard?tab=wallet");
                 router.refresh();
               }}
               className="enrow-pressable inline-flex w-full items-center justify-center rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover"

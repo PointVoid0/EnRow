@@ -39,14 +39,14 @@ export default async function DashboardLayout({
               EnRow
             </Link>
             <nav className="flex flex-wrap items-center gap-3 text-xs font-medium sm:gap-4 sm:text-sm">
+              <Link href="/dashboard" className="text-muted hover:text-ink">
+                Dashboard
+              </Link>
               <Link href="/events" className="text-muted hover:text-ink">
                 Events
               </Link>
               <Link href="/dashboard/groups" className="text-muted hover:text-ink">
                 Groups
-              </Link>
-              <Link href="/wallet" className="text-muted hover:text-ink">
-                Ticket Wallet
               </Link>
               <Link href="/search" className="text-muted hover:text-ink">
                 Search

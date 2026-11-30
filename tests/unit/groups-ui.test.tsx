@@ -162,6 +162,9 @@ describe("Phase 2B Groups UI & Option A OTP Flow", () => {
 
     expect(screen.getByText("GRP-OWNR-1122")).toBeInTheDocument();
     expect(screen.getByText("Member View Org")).toBeInTheDocument();
+    const workspaceLinks = screen.getAllByRole("link", { name: /open workspace/i });
+    expect(workspaceLinks[0]).toHaveAttribute("href", "/dashboard/groups/member-view-org");
+    expect(workspaceLinks[1]).toHaveAttribute("href", "/dashboard/groups/owner-org");
 
     fireEvent.change(screen.getByLabelText(/join code/i), { target: { value: "GRP-DEMO-2026" } });
     fireEvent.click(screen.getByRole("button", { name: /^join group$/i }));
@@ -197,7 +200,7 @@ describe("Phase 2B Groups UI & Option A OTP Flow", () => {
 
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith("/api/groups", expect.objectContaining({ method: "POST" }));
-      expect(mockPush).toHaveBeenCalledWith(`/dashboard/groups/${GROUP_ID}`);
+      expect(mockPush).toHaveBeenCalledWith("/dashboard/groups/robotics-ph");
     });
   });
 

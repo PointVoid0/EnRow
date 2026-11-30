@@ -100,7 +100,7 @@ export function GuestCheckoutForm({
             {isSignedIn && (
               <div className="mt-4">
                 <Link
-                  href="/wallet"
+                  href="/dashboard?tab=wallet"
                   className="enrow-pressable inline-flex items-center rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-hover"
                 >
                   Open Ticket Wallet

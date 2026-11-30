@@ -75,13 +75,14 @@ export function CreateGroupForm() {
       const payload = (await response.json().catch(() => ({}))) as {
         ok?: boolean;
         groupId?: string;
+        slug?: string;
         error?: string;
       };
       if (!response.ok || !payload.groupId) {
         setError(payload.error ?? "Unable to create group.");
         return;
       }
-      router.push(`/dashboard/groups/${payload.groupId}`);
+      router.push(`/dashboard/groups/${payload.slug ?? payload.groupId}`);
       router.refresh();
     } catch {
       setError("Network error while creating group.");

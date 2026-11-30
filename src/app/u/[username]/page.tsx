@@ -81,25 +81,40 @@ export default async function PublicProfilePage({
   const attendedEvents = Array.isArray(profile.attended_events) ? profile.attended_events : [];
 
   return (
-    <div className="min-h-screen bg-canvas text-ink">
-      <header className="border-b border-border bg-surface">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-4">
+    <div className="min-h-screen text-ink">
+      <header className="enrow-frost-header sticky top-0 z-30">
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-3.5">
           <Link
             href={currentUser ? "/dashboard" : "/"}
             className="text-lg font-bold tracking-tight text-accent"
           >
             EnRow
           </Link>
-          <div className="flex items-center gap-3 text-sm font-medium">
+          <div className="flex flex-wrap items-center gap-3 text-sm font-medium">
             <Link href="/events" className="text-ink hover:text-accent">
               Events
             </Link>
             <Link href="/search" className="text-ink hover:text-accent">
               Search
             </Link>
-            {currentUser && (
-              <Link href="/wallet" className="text-ink hover:text-accent">
-                Ticket Wallet
+            {currentUser ? (
+              <>
+                <Link href="/dashboard?tab=wallet" className="text-ink hover:text-accent">
+                  Ticket Wallet
+                </Link>
+                <Link
+                  href="/dashboard"
+                  className="enrow-pressable rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-subtle"
+                >
+                  Dashboard
+                </Link>
+              </>
+            ) : (
+              <Link
+                href={`/login?next=${encodeURIComponent(`/u/${profile.username}`)}`}
+                className="enrow-pressable rounded-lg border border-accent bg-accent px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover"
+              >
+                Sign in
               </Link>
             )}
           </div>
