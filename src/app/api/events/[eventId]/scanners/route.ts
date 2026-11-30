@@ -87,10 +87,11 @@ export async function POST(request: Request, context: RouteContext) {
   }
 
   const admin = createAdminSupabaseClient();
+  const escapedUsername = parsed.data.username.replace(/[\\%_]/g, "\\$&");
   const { data: profile } = await admin
     .from("profiles")
     .select("id, username, full_name, avatar_url")
-    .ilike("username", parsed.data.username)
+    .ilike("username", escapedUsername)
     .maybeSingle();
 
   if (!profile) {

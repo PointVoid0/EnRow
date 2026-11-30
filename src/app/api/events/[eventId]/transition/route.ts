@@ -1,6 +1,7 @@
 import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import { canTransitionEventStatus } from "@/lib/domain/event-lifecycle";
+import { hasEventManagementAccess } from "@/lib/server/auth/host-auth";
 import { dispatchBulkEventNotice } from "@/lib/server/email/dispatch";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { transitionEventSchema } from "@/lib/validation/schemas";
@@ -43,12 +44,19 @@ export async function POST(
 
   const { data: existing, error: fetchErr } = await supabase
     .from("events")
-    .select("id, status, host_id")
+    .select("id, status, host_id, group_id")
     .eq("id", eventId)
     .maybeSingle();
 
   if (fetchErr || !existing) {
     return NextResponse.json({ error: "Event not found" }, { status: 404 });
+  }
+
+  if (!(await hasEventManagementAccess(supabase, user.id, existing))) {
+    return NextResponse.json(
+      { error: "Only the event host or a group Owner/Admin can change event status" },
+      { status: 403 },
+    );
   }
 
   const { toStatus } = parsed.data;

@@ -44,13 +44,20 @@ export async function POST(_request: Request, context: RouteContext) {
   const { data: invite } = await admin
     .from("group_invites")
     .select(
-      "id, group_id, target_user_id, target_email_normalized, invited_role, admin_approved_at, status, groups!group_invites_group_id_fkey(name)",
+      "id, group_id, target_user_id, target_email_normalized, invited_role, admin_approved_at, expires_at, status, groups!group_invites_group_id_fkey(name, archived_at)",
     )
     .eq("id", inviteId)
     .maybeSingle();
 
   if (!invite || invite.group_id !== groupId) {
     return NextResponse.json({ error: "Invite or referral not found." }, { status: 404 });
+  }
+  const groupRelation = invite.groups as { name?: string; archived_at?: string | null } | null;
+  if (groupRelation?.archived_at) {
+    return NextResponse.json(
+      { error: "Archived groups cannot approve new invitations." },
+      { status: 409 },
+    );
   }
   if (invite.status !== "PENDING") {
     return NextResponse.json({ error: "This referral has already been resolved." }, { status: 409 });
@@ -59,11 +66,18 @@ export async function POST(_request: Request, context: RouteContext) {
     return NextResponse.json({ ok: true, alreadyApproved: true }, { status: 200 });
   }
 
+  const now = new Date();
+  const nextExpiry =
+    invite.expires_at && new Date(invite.expires_at) <= now
+      ? new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000).toISOString()
+      : invite.expires_at;
+
   const { error: updateError } = await admin
     .from("group_invites")
     .update({
-      admin_approved_at: new Date().toISOString(),
+      admin_approved_at: now.toISOString(),
       admin_approved_by: user.id,
+      ...(nextExpiry ? { expires_at: nextExpiry } : {}),
     })
     .eq("id", inviteId)
     .eq("group_id", groupId)
@@ -75,7 +89,6 @@ export async function POST(_request: Request, context: RouteContext) {
   }
 
   if (invite.target_email_normalized) {
-    const groupRelation = invite.groups as { name?: string } | null;
     const groupName = groupRelation?.name ?? "EnRow Group";
     after(async () => {
       await dispatchGroupInviteEmail({

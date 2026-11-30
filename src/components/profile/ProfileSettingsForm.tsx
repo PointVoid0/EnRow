@@ -256,7 +256,7 @@ export function ProfileSettingsForm({
           <span>
             <span className="font-medium">Show groups joined</span>
             <span className="block text-xs text-muted">
-              Displays public groups you belong to once Organizer Groups roll out.
+              Displays active public groups you belong to on your public profile.
             </span>
           </span>
         </label>

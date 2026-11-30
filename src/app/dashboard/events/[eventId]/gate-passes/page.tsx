@@ -6,6 +6,7 @@ import {
   type EventScannerItem,
 } from "@/components/scanner/AccountScannersManager";
 import { GatePassManager } from "@/components/scanner/GatePassManager";
+import { requireEventHost } from "@/lib/server/auth/host-auth";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
@@ -28,18 +29,19 @@ export default async function EventGatePassesPage({
   params: Promise<{ eventId: string }>;
 }) {
   const { eventId } = await params;
-  const supabase = await createServerSupabaseClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const hostAuth = await requireEventHost(eventId);
+  if (!hostAuth.ok) {
+    notFound();
+  }
 
+  const supabase = await createServerSupabaseClient();
   const { data: eventRow } = await supabase
     .from("events")
     .select("id, title, group_id, starts_at, ends_at")
     .eq("id", eventId)
     .maybeSingle();
 
-  if (!eventRow || !user) {
+  if (!eventRow) {
     notFound();
   }
 

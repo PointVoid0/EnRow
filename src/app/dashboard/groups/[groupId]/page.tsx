@@ -160,15 +160,17 @@ export default async function GroupWorkspacePage({
     }),
   );
 
-  const events: WorkspaceEvent[] = (eventsRes.data ?? []).map((ev) => ({
-    id: ev.id,
-    slug: ev.slug,
-    title: ev.title,
-    status: ev.status,
-    visibility: ev.visibility,
-    startsAt: ev.starts_at,
-    venueName: ev.venue_name,
-  }));
+  const events: WorkspaceEvent[] = (eventsRes.data ?? [])
+    .filter((ev) => canManage || ev.status !== "DRAFT")
+    .map((ev) => ({
+      id: ev.id,
+      slug: ev.slug,
+      title: ev.title,
+      status: ev.status,
+      visibility: ev.visibility,
+      startsAt: ev.starts_at,
+      venueName: ev.venue_name,
+    }));
 
   return (
     <GroupWorkspaceClient

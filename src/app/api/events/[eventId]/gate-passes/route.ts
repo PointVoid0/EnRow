@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { hasEventManagementAccess } from "@/lib/server/auth/host-auth";
 import { generateGatePassCredentials } from "@/lib/server/crypto/gate-pass";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createGatePassSchema } from "@/lib/validation/schemas";
@@ -27,12 +28,19 @@ export async function POST(
 
   const { data: eventRow } = await supabase
     .from("events")
-    .select("id, host_id")
+    .select("id, host_id, group_id")
     .eq("id", eventId)
     .maybeSingle();
 
   if (!eventRow) {
     return NextResponse.json({ error: "Event not found" }, { status: 404 });
+  }
+
+  if (!(await hasEventManagementAccess(supabase, user.id, eventRow))) {
+    return NextResponse.json(
+      { error: "Only the event host or a group Owner/Admin can issue gate passes" },
+      { status: 403 },
+    );
   }
 
   let body: unknown;

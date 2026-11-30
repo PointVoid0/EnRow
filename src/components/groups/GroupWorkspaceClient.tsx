@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowLeft,
   Calendar,
@@ -95,6 +95,22 @@ export function GroupWorkspaceClient({
   const [invites, setInvites] = useState<WorkspaceInvite[]>(initialInvites);
   const [joinRequests, setJoinRequests] = useState<WorkspaceJoinRequest[]>(initialJoinRequests);
 
+  useEffect(() => {
+    setGroup(initialGroup);
+  }, [initialGroup]);
+
+  useEffect(() => {
+    setMembers(initialMembers);
+  }, [initialMembers]);
+
+  useEffect(() => {
+    setInvites(initialInvites);
+  }, [initialInvites]);
+
+  useEffect(() => {
+    setJoinRequests(initialJoinRequests);
+  }, [initialJoinRequests]);
+
   const isOwner = group.myRole === "OWNER";
   const canManage = isOwner || group.myRole === "ADMIN";
   const canInviteOrRefer = group.myRole !== "STAFF";
@@ -103,6 +119,7 @@ export function GroupWorkspaceClient({
   const [feedback, setFeedback] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
 
   // Invite / Referral form state
   const [inviteMode, setInviteMode] = useState<"username" | "email">("username");
@@ -128,6 +145,18 @@ export function GroupWorkspaceClient({
       await navigator.clipboard.writeText(group.joinCode);
       setCopiedCode(true);
       setTimeout(() => setCopiedCode(false), 1800);
+    } catch {
+      // Ignore clipboard failures
+    }
+  }
+
+  async function handleCopyInviteLink() {
+    if (!group.joinCode) return;
+    try {
+      const origin = typeof window !== "undefined" ? window.location.origin : "";
+      await navigator.clipboard.writeText(`${origin}/groups/join/${group.joinCode}`);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 1800);
     } catch {
       // Ignore clipboard failures
     }
@@ -471,21 +500,35 @@ export function GroupWorkspaceClient({
                   /groups/{group.slug}
                 </Link>
                 {canManage && group.joinCode && (
-                  <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-canvas px-2.5 py-1 font-mono font-semibold text-ink">
-                    {group.joinCode}
+                  <>
+                    <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-canvas px-2.5 py-1 font-mono font-semibold text-ink">
+                      {group.joinCode}
+                      <button
+                        type="button"
+                        onClick={handleCopyCode}
+                        aria-label="Copy join code"
+                        className="text-muted hover:text-ink"
+                      >
+                        {copiedCode ? (
+                          <Check className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                      </button>
+                    </span>
                     <button
                       type="button"
-                      onClick={handleCopyCode}
-                      aria-label="Copy join code"
-                      className="text-muted hover:text-ink"
+                      onClick={handleCopyInviteLink}
+                      className="inline-flex items-center gap-1 rounded-md border border-border bg-surface px-2.5 py-1 font-medium text-ink hover:bg-subtle"
                     >
-                      {copiedCode ? (
-                        <Check className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+                      {copiedLink ? (
+                        <Check className="h-3 w-3 text-emerald-700" aria-hidden="true" />
                       ) : (
-                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                        <Copy className="h-3 w-3 text-accent" aria-hidden="true" />
                       )}
+                      {copiedLink ? "Link copied" : "Copy invite link"}
                     </button>
-                  </span>
+                  </>
                 )}
               </div>
             </div>

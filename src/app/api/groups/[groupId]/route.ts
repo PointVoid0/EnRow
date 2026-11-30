@@ -166,20 +166,10 @@ export async function PATCH(request: Request, context: RouteContext) {
     );
   }
 
-  if (
-    parsed.data.avatarUrl &&
-    !isOwnedPublicMediaUrl(parsed.data.avatarUrl, "group-avatars", user.id)
-  ) {
-    return NextResponse.json(
-      { error: "Group avatar URL must point to an image uploaded by your account." },
-      { status: 400 },
-    );
-  }
-
   const admin = createAdminSupabaseClient();
   const { data: existingGroup } = await admin
     .from("groups")
-    .select("id, archived_at")
+    .select("id, avatar_url, archived_at")
     .eq("id", groupId)
     .maybeSingle();
 
@@ -188,6 +178,17 @@ export async function PATCH(request: Request, context: RouteContext) {
   }
   if (existingGroup.archived_at) {
     return NextResponse.json({ error: "Archived groups cannot be modified." }, { status: 409 });
+  }
+
+  if (
+    parsed.data.avatarUrl &&
+    parsed.data.avatarUrl !== existingGroup.avatar_url &&
+    !isOwnedPublicMediaUrl(parsed.data.avatarUrl, "group-avatars", user.id)
+  ) {
+    return NextResponse.json(
+      { error: "Group avatar URL must point to an image uploaded by your account." },
+      { status: 400 },
+    );
   }
 
   const updates: {

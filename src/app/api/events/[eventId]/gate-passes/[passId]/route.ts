@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { hasEventManagementAccess } from "@/lib/server/auth/host-auth";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 const uuidSchema = z.string().uuid();
@@ -25,12 +26,19 @@ export async function DELETE(
 
   const { data: eventRow } = await supabase
     .from("events")
-    .select("id")
+    .select("id, host_id, group_id")
     .eq("id", eventParsed.data)
     .maybeSingle();
 
   if (!eventRow) {
     return NextResponse.json({ error: "Event not found" }, { status: 404 });
+  }
+
+  if (!(await hasEventManagementAccess(supabase, user.id, eventRow))) {
+    return NextResponse.json(
+      { error: "Only the event host or a group Owner/Admin can revoke gate passes" },
+      { status: 403 },
+    );
   }
 
   const { data: updated, error } = await supabase

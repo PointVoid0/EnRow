@@ -22,9 +22,13 @@ vi.mock("next/server", async (importOriginal) => {
   return { ...actual, after: vi.fn((cb: () => unknown) => cb()) };
 });
 
-vi.mock("@/lib/server/auth/host-auth", () => ({
-  requireEventHost: (...args: unknown[]) => mockRequireEventHost(...args),
-}));
+vi.mock("@/lib/server/auth/host-auth", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/server/auth/host-auth")>();
+  return {
+    ...actual,
+    requireEventHost: (...args: unknown[]) => mockRequireEventHost(...args),
+  };
+});
 
 vi.mock("@/lib/server/email/dispatch", () => ({
   dispatchTicketIssuedEmail: vi.fn().mockResolvedValue(undefined),
@@ -300,6 +304,44 @@ describe("Phase 2B Group-Hosted Events, GROUP_ONLY Registration, Banners & @user
       { params: Promise.resolve({ eventId: EVENT_ID }) },
     );
     expect(okPatch.status).toBe(200);
+
+    // Important #1 & #2: co-manager keeping existing teammate-uploaded banner succeeds; unrelated user gets 403
+    const teammateBanner =
+      "http://127.0.0.1:54321/storage/v1/object/public/public-media/event-banners/other-owner/shared.webp";
+    mockEventSelectMaybeSingle.mockResolvedValueOnce({
+      data: {
+        id: EVENT_ID,
+        host_id: "other-owner",
+        group_id: GROUP_ID,
+        banner_url: teammateBanner,
+        visibility: "GROUP_ONLY",
+        status: "PUBLISHED",
+        starts_at: "2026-12-10T10:00:00+08:00",
+        ends_at: "2026-12-10T12:00:00+08:00",
+        venue_name: "Room 302",
+      },
+      error: null,
+    });
+    const keepSharedBanner = await patchEvent(
+      new Request(`http://localhost/api/events/${EVENT_ID}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ bannerUrl: teammateBanner }),
+      }),
+      { params: Promise.resolve({ eventId: EVENT_ID }) },
+    );
+    expect(keepSharedBanner.status).toBe(200);
+
+    mockGroupMemberRoleMaybeSingle.mockResolvedValueOnce({ data: { role: "STAFF" }, error: null });
+    const staffPatch = await patchEvent(
+      new Request(`http://localhost/api/events/${EVENT_ID}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ title: "Hijack" }),
+      }),
+      { params: Promise.resolve({ eventId: EVENT_ID }) },
+    );
+    expect(staffPatch.status).toBe(403);
   });
 
   it("enforces auth, member check, and locked email on GROUP_ONLY registration", async () => {

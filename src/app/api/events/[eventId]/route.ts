@@ -1,4 +1,5 @@
 import { after, NextResponse } from "next/server";
+import { hasEventManagementAccess } from "@/lib/server/auth/host-auth";
 import { isOwnedPublicMediaUrl } from "@/lib/server/uploads/url-guard";
 import { z } from "zod";
 import { dispatchBulkEventNotice } from "@/lib/server/email/dispatch";
@@ -60,6 +61,13 @@ export async function PATCH(
     return NextResponse.json({ error: "Event not found" }, { status: 404 });
   }
 
+  if (!(await hasEventManagementAccess(supabase, user.id, existing))) {
+    return NextResponse.json(
+      { error: "Only the event host or a group Owner/Admin can update this event" },
+      { status: 403 },
+    );
+  }
+
   const input = parsed.data;
   if (input.visibility === "GROUP_ONLY" && !existing.group_id) {
     return NextResponse.json(
@@ -70,6 +78,7 @@ export async function PATCH(
 
   if (
     input.bannerUrl &&
+    input.bannerUrl !== existing.banner_url &&
     !isOwnedPublicMediaUrl(input.bannerUrl, "event-banners", user.id)
   ) {
     return NextResponse.json(

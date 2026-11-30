@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AttendeeCommandCenter } from "@/components/attendees/AttendeeCommandCenter";
+import { requireEventHost } from "@/lib/server/auth/host-auth";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -11,18 +12,19 @@ export default async function EventAttendeesPage({
   params: Promise<{ eventId: string }>;
 }) {
   const { eventId } = await params;
-  const supabase = await createServerSupabaseClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const hostAuth = await requireEventHost(eventId);
+  if (!hostAuth.ok) {
+    notFound();
+  }
 
+  const supabase = await createServerSupabaseClient();
   const { data: eventRow } = await supabase
     .from("events")
     .select("id, title")
     .eq("id", eventId)
     .maybeSingle();
 
-  if (!eventRow || !user) {
+  if (!eventRow) {
     notFound();
   }
 

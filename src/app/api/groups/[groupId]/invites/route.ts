@@ -112,10 +112,11 @@ export async function POST(request: Request, context: RouteContext) {
   const expiresAt = inviteExpiryIso();
 
   if (parsed.data.mode === "username") {
+    const escapedUsername = parsed.data.username.replace(/[\\%_]/g, "\\$&");
     const { data: targetProfile } = await admin
       .from("profiles")
       .select("id, username")
-      .ilike("username", parsed.data.username)
+      .ilike("username", escapedUsername)
       .maybeSingle();
 
     if (!targetProfile) {
@@ -145,6 +146,7 @@ export async function POST(request: Request, context: RouteContext) {
       .eq("group_id", groupId)
       .eq("target_user_id", targetProfile.id)
       .eq("status", "PENDING")
+      .gt("expires_at", nowIso)
       .maybeSingle();
 
     if (existingInvite) {
@@ -192,6 +194,7 @@ export async function POST(request: Request, context: RouteContext) {
     .eq("group_id", groupId)
     .eq("target_email_normalized", targetEmail)
     .eq("status", "PENDING")
+    .gt("expires_at", nowIso)
     .maybeSingle();
 
   if (!existingEmailInvite) {

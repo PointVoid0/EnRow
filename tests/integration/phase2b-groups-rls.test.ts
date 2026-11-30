@@ -253,6 +253,16 @@ describe("Phase 2B Groups, 4-Role RBAC, Invites & GROUP_ONLY Isolation", () => {
     });
     const search = searchRaw as { groups: Array<{ slug: string }> };
     expect(search.groups.some((g) => g.slug === `archive-club-${suffix}`)).toBe(false);
+
+    // Important #8: Archived group managers can still transition active events to CANCELLED
+    const { data: cancelledEv, error: cancelErr } = await ownerClient
+      .from("events")
+      .update({ status: "CANCELLED" })
+      .eq("group_id", groupId)
+      .select("id, status")
+      .single();
+    expect(cancelErr).toBeNull();
+    expect(cancelledEv?.status).toBe("CANCELLED");
   });
 
   it("blocks unapproved MEMBER referrals, links email invites on signup, denies STAFF tickets SELECT, and enforces GROUP_ONLY isolation", async () => {
@@ -438,5 +448,42 @@ describe("Phase 2B Groups, 4-Role RBAC, Invites & GROUP_ONLY Isolation", () => {
       .select("id")
       .eq("event_id", grpEvent!.id);
     expect(officerTickets ?? []).toHaveLength(1);
+
+    // Critical #1: get_event_availability returns tiers to active group member and NULL to anon/outsider on GROUP_ONLY
+    const { data: availAnon } = await anon.rpc("get_event_availability", {
+      p_event_id: grpEvent!.id,
+    });
+    expect(availAnon).toBeNull();
+
+    const { data: availOutsider } = await outsiderClient.rpc("get_event_availability", {
+      p_event_id: grpEvent!.id,
+    });
+    expect(availOutsider).toBeNull();
+
+    const { data: availOfficer } = await officerClient.rpc("get_event_availability", {
+      p_event_id: grpEvent!.id,
+    });
+    expect((availOfficer as { tiers?: unknown[] } | null)?.tiers).toHaveLength(1);
+
+    // Critical #5: anon & cross-user authenticated callers cannot probe private group membership via has_group_role or can_manage_event
+    const { data: probedAnonRole } = await anon.rpc("has_group_role", {
+      p_group_id: groupId,
+      p_user_id: officer.id,
+      p_roles: ["ADMIN"],
+    });
+    expect(probedAnonRole ?? false).toBe(false);
+
+    const { data: probedOutsiderRole } = await outsiderClient.rpc("has_group_role", {
+      p_group_id: groupId,
+      p_user_id: officer.id,
+      p_roles: ["ADMIN"],
+    });
+    expect(probedOutsiderRole).toBe(false);
+
+    const { data: probedOutsiderManager } = await outsiderClient.rpc("can_manage_event", {
+      p_event_id: grpEvent!.id,
+      p_user_id: officer.id,
+    });
+    expect(probedOutsiderManager).toBe(false);
   });
 });

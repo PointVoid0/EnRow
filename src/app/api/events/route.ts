@@ -31,7 +31,7 @@ export async function POST(request: Request) {
   const input = parsed.data;
   if (input.visibility === "GROUP_ONLY" && !input.groupId) {
     return NextResponse.json(
-      { error: "Group-only events must be hosted by an Organizer Group." },
+      { error: "Group-only events must be hosted by a Group." },
       { status: 400 },
     );
   }

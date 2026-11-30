@@ -85,7 +85,10 @@ vi.mock("@/lib/supabase/admin", () => ({
           select: vi.fn(() => ({
             eq: vi.fn(() => ({
               eq: vi.fn(() => ({
-                eq: vi.fn(() => ({ maybeSingle: mockExistingInviteMaybeSingle })),
+                eq: vi.fn(() => ({
+                  gt: vi.fn(() => ({ maybeSingle: mockExistingInviteMaybeSingle })),
+                  maybeSingle: mockExistingInviteMaybeSingle,
+                })),
               })),
               maybeSingle: mockInviteMaybeSingle,
               not: vi.fn(() => ({
@@ -381,6 +384,33 @@ describe("Phase 2B Group Invites, Referrals, Join Requests & Option A OTP Auto-J
     );
     expect(nonBlockingOtp.status).toBe(200);
     expect(await nonBlockingOtp.json()).toEqual({
+      ok: true,
+      linkedTickets: 0,
+      linkedInvites: 0,
+      groupJoinResult: { outcome: "GROUP_NOT_FOUND" },
+    });
+
+    // Critical #4: malformed optional inviteCode does NOT block OTP verification
+    mockVerifyOtp.mockResolvedValueOnce({
+      data: { user: { id: "user-new-3" }, session: { access_token: "tok3" } },
+      error: null,
+    });
+    mockRpc
+      .mockResolvedValueOnce({ data: 0, error: null })
+      .mockResolvedValueOnce({ data: 0, error: null });
+    const typoOtp = await verifyOtpPost(
+      new Request("http://localhost/api/auth/verify-otp", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.52" },
+        body: JSON.stringify({
+          email: "newuser3@example.com",
+          token: "111222",
+          inviteCode: "GRP-DEVCON-01",
+        }),
+      }),
+    );
+    expect(typoOtp.status).toBe(200);
+    expect(await typoOtp.json()).toEqual({
       ok: true,
       linkedTickets: 0,
       linkedInvites: 0,

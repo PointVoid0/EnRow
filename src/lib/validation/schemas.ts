@@ -220,7 +220,7 @@ export const verifyOtpSchema = z.object({
     .regex(/^\d{6}$/, "Verification code must be 6 digits"),
   inviteCode: z.preprocess(
     (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
-    joinCodeSchema.optional(),
+    z.string().trim().max(120).optional(),
   ),
 });
 

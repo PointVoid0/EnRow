@@ -1,6 +1,31 @@
 import "server-only";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+
+type ServerSupabase = Awaited<ReturnType<typeof createServerSupabaseClient>>;
+
+/**
+ * Checks whether an authenticated user manages an already-fetched event row
+ * via the caller's SSR Supabase client without requiring admin credentials.
+ */
+export async function hasEventManagementAccess(
+  supabase: ServerSupabase,
+  userId: string,
+  eventRow: { host_id: string; group_id?: string | null },
+): Promise<boolean> {
+  if (!eventRow.group_id) {
+    return eventRow.host_id === userId;
+  }
+
+  const { data: membership } = await supabase
+    .from("group_members")
+    .select("role")
+    .eq("group_id", eventRow.group_id)
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  return membership?.role === "OWNER" || membership?.role === "ADMIN";
+}
 import type { Database } from "@/types/database";
 
 type TicketRow = Database["public"]["Tables"]["tickets"]["Row"];

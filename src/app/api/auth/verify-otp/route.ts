@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { checkSlidingWindowRateLimit, getClientIp } from "@/lib/server/auth/rate-limit";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { verifyOtpSchema } from "@/lib/validation/schemas";
+import { joinCodeSchema, verifyOtpSchema } from "@/lib/validation/schemas";
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -73,28 +73,33 @@ export async function POST(request: Request) {
   } | null = null;
 
   if (parsed.data.inviteCode) {
-    try {
-      const { data: joinData, error: joinError } = await supabase.rpc("join_group_by_code", {
-        p_join_code: parsed.data.inviteCode,
-      });
-      if (!joinError && joinData && typeof joinData === "object") {
-        const raw = joinData as {
-          outcome?: string;
-          group_id?: string;
-          slug?: string;
-          name?: string;
-        };
-        if (raw.outcome) {
-          groupJoinResult = {
-            outcome: raw.outcome,
-            ...(raw.group_id ? { groupId: raw.group_id } : {}),
-            ...(raw.slug ? { slug: raw.slug } : {}),
-            ...(raw.name ? { name: raw.name } : {}),
+    const codeCheck = joinCodeSchema.safeParse(parsed.data.inviteCode);
+    if (!codeCheck.success) {
+      groupJoinResult = { outcome: "GROUP_NOT_FOUND" };
+    } else {
+      try {
+        const { data: joinData, error: joinError } = await supabase.rpc("join_group_by_code", {
+          p_join_code: codeCheck.data,
+        });
+        if (!joinError && joinData && typeof joinData === "object") {
+          const raw = joinData as {
+            outcome?: string;
+            group_id?: string;
+            slug?: string;
+            name?: string;
           };
+          if (raw.outcome) {
+            groupJoinResult = {
+              outcome: raw.outcome,
+              ...(raw.group_id ? { groupId: raw.group_id } : {}),
+              ...(raw.slug ? { slug: raw.slug } : {}),
+              ...(raw.name ? { name: raw.name } : {}),
+            };
+          }
         }
+      } catch {
+        // Non-blocking Option A auto-join: account verification remains complete.
       }
-    } catch {
-      // Non-blocking Option A auto-join: account verification remains complete.
     }
   }
 

@@ -32,64 +32,7 @@ export default async function PublicEventPage({
     .maybeSingle();
 
   if (!eventRow) {
-    const { data: restrictedRow } = await admin
-      .from("events")
-      .select("id, visibility, groups!events_group_id_fkey(name, slug)")
-      .eq("slug", slug)
-      .eq("visibility", "GROUP_ONLY")
-      .in("status", ["PUBLISHED", "REGISTRATION_CLOSED", "COMPLETED", "CANCELLED"])
-      .maybeSingle();
-
-    if (!restrictedRow) {
-      notFound();
-    }
-
-    const restrictedGroup = restrictedRow.groups as { name: string; slug: string } | null;
-
-    return (
-      <div className="min-h-screen bg-canvas text-ink">
-        <header className="border-b border-border bg-surface">
-          <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3.5 sm:px-6">
-            <Link href={user ? "/dashboard" : "/"} className="text-sm font-bold text-accent">
-              EnRow — Verified Event Ticketing &amp; Fast Check-In
-            </Link>
-          </div>
-        </header>
-        <main className="mx-auto max-w-lg px-4 py-16 text-center">
-          <div className="rounded-2xl border border-border bg-surface p-8 shadow-xs">
-            <Badge tone="blue">Group Members Only</Badge>
-            <h1 className="mt-3 text-2xl font-bold tracking-tight text-ink">
-              Members-Only Event
-            </h1>
-            <p className="mt-2 text-sm text-muted">
-              This event is hosted exclusively for members of{" "}
-              <span className="font-semibold text-ink">
-                {restrictedGroup?.name ?? "this group"}
-              </span>
-              .
-            </p>
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
-              {!user ? (
-                <Link
-                  href={`/login?next=${encodeURIComponent(`/e/${slug}`)}`}
-                  className="enrow-pressable inline-flex min-h-[44px] items-center justify-center rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover"
-                >
-                  Sign In as Member
-                </Link>
-              ) : null}
-              {restrictedGroup && (
-                <Link
-                  href={`/groups/${restrictedGroup.slug}`}
-                  className="enrow-pressable inline-flex min-h-[44px] items-center justify-center rounded-lg border border-border bg-surface px-5 py-2.5 text-sm font-semibold text-ink hover:bg-subtle"
-                >
-                  View Group Page
-                </Link>
-              )}
-            </div>
-          </div>
-        </main>
-      </div>
-    );
+    notFound();
   }
 
   const hostingGroup = eventRow.group_id
@@ -345,9 +288,15 @@ export default async function PublicEventPage({
               </div>
             ) : (
               <div className="rounded-2xl border border-border bg-surface p-6 shadow-sm">
-                <h2 className="text-lg font-bold text-ink">Register as guest</h2>
+                <h2 className="text-lg font-bold text-ink">
+                  {eventRow.visibility === "GROUP_ONLY"
+                    ? "Register as group member"
+                    : "Register as guest"}
+                </h2>
                 <p className="mt-1 text-xs text-muted">
-                  No account required. Your ticket confirmation will be emailed directly.
+                  {eventRow.visibility === "GROUP_ONLY"
+                    ? "Group-only registration uses your verified signed-in account email."
+                    : "No account required. Your ticket confirmation will be emailed directly."}
                 </p>
 
                 <div className="mt-5">
