@@ -87,9 +87,20 @@ export default async function PublicEventPage({
       : (existingTicket.ticket_tiers as { name?: string } | null)?.name
     : null;
 
-  const { data: availabilityRaw } = await supabase.rpc("get_event_availability", {
-    p_event_id: eventRow.id,
-  });
+  const [{ data: availabilityRaw }, { data: tierPriceRows }] = await Promise.all([
+    supabase.rpc("get_event_availability", {
+      p_event_id: eventRow.id,
+    }),
+    supabase
+      .from("ticket_tiers")
+      .select("id, price_centavos")
+      .eq("event_id", eventRow.id)
+      .eq("is_active", true),
+  ]);
+
+  const priceByTierId = new Map(
+    (tierPriceRows ?? []).map((row) => [row.id, row.price_centavos ?? 0]),
+  );
 
   const availability = availabilityRaw as {
     remaining_seats: number | null;
@@ -97,7 +108,10 @@ export default async function PublicEventPage({
     tiers: PublicTierOption[];
   } | null;
 
-  const tiers = availability?.tiers ?? [];
+  const tiers = (availability?.tiers ?? []).map((t) => ({
+    ...t,
+    price_centavos: priceByTierId.get(t.tier_id) ?? t.price_centavos ?? 0,
+  }));
   const allTiersFull =
     tiers.length > 0 &&
     tiers.every((t) => t.remaining_seats !== null && t.remaining_seats <= 0);
@@ -345,6 +359,7 @@ export default async function PublicEventPage({
                       eventId={eventRow.id}
                       tiers={tiers}
                       requiresApproval={eventRow.requires_approval}
+                      seatHoldMinutes={eventRow.seat_hold_minutes ?? 20}
                       lockedEmail={
                         eventRow.visibility === "GROUP_ONLY" ? (user?.email ?? null) : null
                       }

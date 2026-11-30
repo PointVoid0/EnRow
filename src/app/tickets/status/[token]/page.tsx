@@ -1,5 +1,6 @@
 import { Calendar, CheckCircle2, Clock, MapPin, XCircle } from "lucide-react";
 import Link from "next/link";
+import { PaymentProofPanel } from "@/components/tickets/PaymentProofPanel";
 import { QrTicketCard } from "@/components/tickets/QrTicketCard";
 import { Badge } from "@/components/ui/Badge";
 import { buildOsmMapUrl, formatEventTimeRange } from "@/lib/domain/formatters";
@@ -57,14 +58,14 @@ export default async function TicketStatusPage({
         </Link>
         <Badge
           tone={
-            isEventCancelled || resolved.status === "REJECTED" || resolved.status === "REVOKED"
+            isEventCancelled || resolved.status === "REJECTED" || resolved.status === "REVOKED" || resolved.status === "EXPIRED"
               ? "red"
               : resolved.status === "ISSUED" || resolved.status === "CHECKED_IN"
                 ? "green"
                 : "amber"
           }
         >
-          {isEventCancelled ? "EVENT CANCELLED" : resolved.status.replace("_", " ")}
+          {isEventCancelled ? "EVENT CANCELLED" : resolved.status.replace(/_/g, " ")}
         </Badge>
       </div>
 
@@ -81,6 +82,21 @@ export default async function TicketStatusPage({
           ticketCode={resolved.ticketCode}
           attendeeName={resolved.attendeeName}
           tierName={resolved.tierName}
+        />
+      ) : resolved.status === "PENDING_PAYMENT" || resolved.status === "PENDING_VERIFICATION" ? (
+        <PaymentProofPanel
+          ticketId={resolved.ticketId}
+          status={resolved.status}
+          expectedAmountCentavos={resolved.expectedAmountCentavos}
+          holdExpiresAt={resolved.holdExpiresAt}
+          paymentRefNormalized={resolved.paymentRefNormalized}
+          paymentProofUploadedAt={resolved.paymentProofUploadedAt}
+          payoutChannels={resolved.payoutChannels}
+          statusToken={token}
+          timezone={resolved.event.timezone}
+          isEventClosedOrCancelled={
+            resolved.event.status === "CANCELLED" || resolved.event.status === "COMPLETED"
+          }
         />
       ) : resolved.status === "PENDING_APPROVAL" ? (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-amber-950">

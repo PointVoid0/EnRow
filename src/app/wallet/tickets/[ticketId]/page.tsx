@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
+import { PaymentProofPanel } from "@/components/tickets/PaymentProofPanel";
 import { QrTicketCard } from "@/components/tickets/QrTicketCard";
 import { Badge } from "@/components/ui/Badge";
 import {
@@ -190,6 +191,20 @@ export default async function WalletTicketDetailPage({
             ticketCode={ticket.ticketCode}
             attendeeName={ticket.attendeeName}
             tierName={ticket.tierName}
+          />
+        ) : ticket.status === "PENDING_PAYMENT" || ticket.status === "PENDING_VERIFICATION" ? (
+          <PaymentProofPanel
+            ticketId={ticket.id}
+            status={ticket.status}
+            expectedAmountCentavos={ticket.expectedAmountCentavos ?? ticket.priceCentavos}
+            holdExpiresAt={ticket.holdExpiresAt}
+            paymentRefNormalized={ticket.paymentRefNormalized ?? null}
+            paymentProofUploadedAt={ticket.paymentProofUploadedAt ?? null}
+            payoutChannels={ticket.payoutChannels ?? []}
+            timezone={ticket.event.timezone}
+            isEventClosedOrCancelled={
+              ticket.event.status === "CANCELLED" || ticket.event.status === "COMPLETED"
+            }
           />
         ) : (
           <div className="rounded-2xl border border-border bg-surface p-6 shadow-sm">
