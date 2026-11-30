@@ -25,7 +25,10 @@ export async function GET(request: NextRequest) {
     });
     if (!error) {
       try {
-        await supabase.rpc("link_verified_guest_tickets");
+        await Promise.all([
+        supabase.rpc("link_verified_guest_tickets"),
+        supabase.rpc("link_verified_group_invites"),
+      ]);
       } catch {
         // Non-blocking retroactive guest ticket link
       }
@@ -35,7 +38,10 @@ export async function GET(request: NextRequest) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
       try {
-        await supabase.rpc("link_verified_guest_tickets");
+        await Promise.all([
+        supabase.rpc("link_verified_guest_tickets"),
+        supabase.rpc("link_verified_group_invites"),
+      ]);
       } catch {
         // Non-blocking retroactive guest ticket link
       }

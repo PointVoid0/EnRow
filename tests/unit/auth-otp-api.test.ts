@@ -137,13 +137,19 @@ describe("Phase 2A OTP auth & password policy", () => {
     );
 
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, linkedTickets: 2 });
+    expect(await res.json()).toEqual({
+      ok: true,
+      linkedTickets: 2,
+      linkedInvites: 2,
+      groupJoinResult: null,
+    });
     expect(mockVerifyOtp).toHaveBeenCalledWith({
       email: "liza@example.com",
       token: "123456",
       type: "signup",
     });
     expect(mockRpc).toHaveBeenCalledWith("link_verified_guest_tickets");
+    expect(mockRpc).toHaveBeenCalledWith("link_verified_group_invites");
   });
 
   it("rate-limits OTP verification to 5 attempts per 10 minutes per IP and email (429)", async () => {

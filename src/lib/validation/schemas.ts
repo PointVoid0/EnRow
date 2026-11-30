@@ -198,12 +198,30 @@ export const signupSchema = z.object({
     .transform((v) => (v && v.length > 0 ? v : undefined)),
 });
 
+export const groupSlugSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .min(3, "Group slug must be at least 3 characters")
+  .max(80)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug must use lowercase letters, numbers, and hyphens");
+
+export const joinCodeSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^GRP-[A-Z0-9]{4}-[A-Z0-9]{4}$/, "Join code must match GRP-XXXX-XXXX");
+
 export const verifyOtpSchema = z.object({
   email: z.string().trim().toLowerCase().email("Valid email address is required").max(255),
   token: z
     .string()
     .trim()
     .regex(/^\d{6}$/, "Verification code must be 6 digits"),
+  inviteCode: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    joinCodeSchema.optional(),
+  ),
 });
 
 export const resendOtpSchema = z.object({
@@ -220,20 +238,6 @@ export const updateProfileSchema = z.object({
   showEventsAttended: z.boolean(),
   showGroupsJoined: z.boolean(),
 });
-
-export const groupSlugSchema = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .min(3, "Group slug must be at least 3 characters")
-  .max(80)
-  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug must use lowercase letters, numbers, and hyphens");
-
-export const joinCodeSchema = z
-  .string()
-  .trim()
-  .toUpperCase()
-  .regex(/^GRP-[A-Z0-9]{4}-[A-Z0-9]{4}$/, "Join code must match GRP-XXXX-XXXX");
 
 export const createGroupSchema = z.object({
   name: z.string().trim().min(2, "Group name is required").max(120),

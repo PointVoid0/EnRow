@@ -60,12 +60,50 @@ export async function POST(request: Request) {
     );
   }
 
-  const { data: linkedCount } = await supabase.rpc("link_verified_guest_tickets");
+  const [{ data: linkedCount }, { data: linkedInvitesCount }] = await Promise.all([
+    supabase.rpc("link_verified_guest_tickets"),
+    supabase.rpc("link_verified_group_invites"),
+  ]);
+
+  let groupJoinResult: {
+    outcome: string;
+    groupId?: string;
+    slug?: string;
+    name?: string;
+  } | null = null;
+
+  if (parsed.data.inviteCode) {
+    try {
+      const { data: joinData, error: joinError } = await supabase.rpc("join_group_by_code", {
+        p_join_code: parsed.data.inviteCode,
+      });
+      if (!joinError && joinData && typeof joinData === "object") {
+        const raw = joinData as {
+          outcome?: string;
+          group_id?: string;
+          slug?: string;
+          name?: string;
+        };
+        if (raw.outcome) {
+          groupJoinResult = {
+            outcome: raw.outcome,
+            ...(raw.group_id ? { groupId: raw.group_id } : {}),
+            ...(raw.slug ? { slug: raw.slug } : {}),
+            ...(raw.name ? { name: raw.name } : {}),
+          };
+        }
+      }
+    } catch {
+      // Non-blocking Option A auto-join: account verification remains complete.
+    }
+  }
 
   return NextResponse.json(
     {
       ok: true,
       linkedTickets: typeof linkedCount === "number" ? linkedCount : 0,
+      linkedInvites: typeof linkedInvitesCount === "number" ? linkedInvitesCount : 0,
+      groupJoinResult,
     },
     { status: 200 },
   );
