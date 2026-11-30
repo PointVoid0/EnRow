@@ -7,7 +7,13 @@ export async function GET(
   context: { params: Promise<{ username: string }> },
 ) {
   const { username: rawUsername } = await context.params;
-  const parsed = usernameSchema.safeParse(decodeURIComponent(rawUsername).replace(/^@/, ""));
+  let decodedUsername: string;
+  try {
+    decodedUsername = decodeURIComponent(rawUsername);
+  } catch {
+    return NextResponse.json({ error: "Profile not found" }, { status: 404 });
+  }
+  const parsed = usernameSchema.safeParse(decodedUsername.replace(/^@/, ""));
 
   if (!parsed.success) {
     return NextResponse.json({ error: "Profile not found" }, { status: 404 });

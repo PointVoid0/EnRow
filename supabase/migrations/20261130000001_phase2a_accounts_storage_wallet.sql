@@ -175,23 +175,29 @@ BEGIN
   IF v_profile.show_events_attended THEN
     SELECT coalesce(jsonb_agg(row_data), '[]'::jsonb) INTO v_attended
     FROM (
-      SELECT DISTINCT ON (e.id) jsonb_build_object(
-        'id', e.id,
-        'slug', e.slug,
-        'title', e.title,
-        'status', e.status,
-        'venue_name', e.venue_name,
-        'timezone', e.timezone,
-        'starts_at', e.starts_at,
-        'ends_at', e.ends_at
-      ) AS row_data
-      FROM public.tickets t
-      JOIN public.events e ON e.id = t.event_id
-      WHERE t.user_id = v_profile.id
-        AND t.status IN ('ISSUED', 'CHECKED_IN')
-        AND e.visibility = 'PUBLIC'
-        AND e.status IN ('PUBLISHED', 'REGISTRATION_CLOSED', 'COMPLETED')
-      ORDER BY e.id, e.starts_at DESC
+      SELECT row_data
+      FROM (
+        SELECT DISTINCT ON (e.id)
+          e.starts_at AS sort_starts_at,
+          jsonb_build_object(
+            'id', e.id,
+            'slug', e.slug,
+            'title', e.title,
+            'status', e.status,
+            'venue_name', e.venue_name,
+            'timezone', e.timezone,
+            'starts_at', e.starts_at,
+            'ends_at', e.ends_at
+          ) AS row_data
+        FROM public.tickets t
+        JOIN public.events e ON e.id = t.event_id
+        WHERE t.user_id = v_profile.id
+          AND t.status IN ('ISSUED', 'CHECKED_IN')
+          AND e.visibility = 'PUBLIC'
+          AND e.status IN ('PUBLISHED', 'REGISTRATION_CLOSED', 'COMPLETED')
+        ORDER BY e.id, e.starts_at DESC
+      ) dedup
+      ORDER BY sort_starts_at DESC
       LIMIT 50
     ) sub;
   ELSE
@@ -223,14 +229,18 @@ SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
 DECLARE
-  v_clean text;
-  v_pattern text;
+  v_raw text;
+  v_handle_raw text;
+  v_event_pattern text;
+  v_handle_pattern text;
   v_limit integer;
   v_events jsonb;
   v_organizers jsonb;
 BEGIN
-  v_clean := btrim(regexp_replace(coalesce(p_query, ''), '[%\\_]', '', 'g'));
-  IF char_length(v_clean) < 2 THEN
+  v_raw := btrim(coalesce(p_query, ''));
+  v_handle_raw := btrim(regexp_replace(v_raw, '^@+', ''));
+
+  IF char_length(v_handle_raw) < 2 THEN
     RETURN jsonb_build_object(
       'events', '[]'::jsonb,
       'organizers', '[]'::jsonb,
@@ -239,7 +249,8 @@ BEGIN
   END IF;
 
   v_limit := least(greatest(coalesce(p_limit, 10), 1), 25);
-  v_pattern := '%' || v_clean || '%';
+  v_event_pattern := '%' || replace(replace(replace(v_raw, '\', '\\'), '%', '\%'), '_', '\_') || '%';
+  v_handle_pattern := '%' || replace(replace(replace(v_handle_raw, '\', '\\'), '%', '\%'), '_', '\_') || '%';
 
   SELECT coalesce(jsonb_agg(row_data), '[]'::jsonb) INTO v_events
   FROM (
@@ -257,9 +268,9 @@ BEGIN
     WHERE e.visibility = 'PUBLIC'
       AND e.status IN ('PUBLISHED', 'REGISTRATION_CLOSED')
       AND (
-        e.title ILIKE v_pattern
-        OR e.venue_name ILIKE v_pattern
-        OR e.description ILIKE v_pattern
+        e.title ILIKE v_event_pattern ESCAPE '\'
+        OR e.venue_name ILIKE v_event_pattern ESCAPE '\'
+        OR e.description ILIKE v_event_pattern ESCAPE '\'
       )
     ORDER BY e.starts_at ASC
     LIMIT v_limit
@@ -276,8 +287,8 @@ BEGIN
     FROM public.profiles p
     WHERE p.username IS NOT NULL
       AND (
-        p.username ILIKE v_pattern
-        OR p.full_name ILIKE v_pattern
+        p.username ILIKE v_handle_pattern ESCAPE '\'
+        OR p.full_name ILIKE v_handle_pattern ESCAPE '\'
       )
     ORDER BY p.username ASC
     LIMIT v_limit

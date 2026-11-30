@@ -24,11 +24,21 @@ export async function GET(request: NextRequest) {
       token_hash: tokenHash,
     });
     if (!error) {
+      try {
+        await supabase.rpc("link_verified_guest_tickets");
+      } catch {
+        // Non-blocking retroactive guest ticket link
+      }
       return NextResponse.redirect(new URL(next, request.url));
     }
   } else if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
+      try {
+        await supabase.rpc("link_verified_guest_tickets");
+      } catch {
+        // Non-blocking retroactive guest ticket link
+      }
       return NextResponse.redirect(new URL(next, request.url));
     }
   }

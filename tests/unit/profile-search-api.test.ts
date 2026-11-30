@@ -114,6 +114,22 @@ describe("Phase 2A profile & directory search APIs", () => {
     );
     expect(badAvatarRes.status).toBe(400);
 
+    const otherUserAvatarRes = await patchProfile(
+      new Request("http://localhost/api/profile", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          fullName: "Maria Santos",
+          username: "Maria_Updated",
+          avatarUrl:
+            "http://127.0.0.1:54321/storage/v1/object/public/public-media/avatars/other-user/a.webp",
+          showEventsAttended: true,
+          showGroupsJoined: false,
+        }),
+      }),
+    );
+    expect(otherUserAvatarRes.status).toBe(400);
+
     mockProfileUpdateSingle.mockResolvedValueOnce({
       data: null,
       error: { code: "23505", message: "duplicate key value violates unique constraint" },
@@ -154,7 +170,13 @@ describe("Phase 2A profile & directory search APIs", () => {
     expect(body.showEventsAttended).toBe(true);
   });
 
-  it("returns 404 when public profile RPC returns null and omits email on 200", async () => {
+  it("returns 404 when public profile RPC returns null or URI is malformed, and omits email on 200", async () => {
+    const malformed = await getPublicProfile(
+      new Request("http://localhost/api/profiles/%ZZ"),
+      { params: Promise.resolve({ username: "%ZZ" }) },
+    );
+    expect(malformed.status).toBe(404);
+
     mockRpc.mockResolvedValueOnce({ data: null, error: null });
     const missing = await getPublicProfile(new Request("http://localhost/api/profiles/nobody"), {
       params: Promise.resolve({ username: "nobody" }),

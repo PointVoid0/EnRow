@@ -28,6 +28,15 @@ vi.mock("@/lib/supabase/admin", () => ({
   })),
 }));
 
+vi.mock("@/lib/env", () => ({
+  getPublicEnv: vi.fn(() => ({
+    NEXT_PUBLIC_APP_NAME: "EnRow",
+    NEXT_PUBLIC_APP_URL: "http://localhost:3000",
+    NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321",
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon-demo-key",
+  })),
+}));
+
 import { validatePasswordStrength } from "@/lib/server/auth/password-policy";
 import { POST as signupPost } from "@/app/api/auth/signup/route";
 import { POST as verifyOtpPost } from "@/app/api/auth/verify-otp/route";
@@ -110,6 +119,7 @@ describe("Phase 2A OTP auth & password policy", () => {
           full_name: "Liza Reyes",
           username: "liza_reyes",
         },
+        emailRedirectTo: "http://localhost:3000/auth/confirm?next=/wallet",
       },
     });
   });
@@ -167,6 +177,35 @@ describe("Phase 2A OTP auth & password policy", () => {
       }),
     );
     expect(blocked.status).toBe(429);
+
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const res = await verifyOtpPost(
+        new Request("http://localhost/api/auth/verify-otp", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-forwarded-for": `198.51.100.${attempt + 1}`,
+          },
+          body: JSON.stringify({
+            email: "distributed@example.com",
+            token: "000000",
+          }),
+        }),
+      );
+      expect(res.status).toBe(400);
+    }
+
+    const emailBlocked = await verifyOtpPost(
+      new Request("http://localhost/api/auth/verify-otp", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-forwarded-for": "198.51.100.99" },
+        body: JSON.stringify({
+          email: "distributed@example.com",
+          token: "123456",
+        }),
+      }),
+    );
+    expect(emailBlocked.status).toBe(429);
   });
 
   it("returns neutral 200 on resend-otp and rate-limits excessive resends", async () => {

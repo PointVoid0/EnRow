@@ -121,7 +121,7 @@ export default async function WalletTicketDetailPage({
   const banner = getNonQrBanner(ticket);
 
   return (
-    <div className="min-h-screen bg-bg">
+    <div className="min-h-screen bg-canvas text-ink">
       <header className="border-b border-border bg-surface">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-4">
           <Link href="/wallet" className="text-sm font-semibold text-accent hover:underline">

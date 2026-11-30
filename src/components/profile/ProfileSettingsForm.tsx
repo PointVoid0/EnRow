@@ -172,7 +172,7 @@ export function ProfileSettingsForm({
             )}
           </div>
           <p className="text-xs text-muted">
-            JPEG, PNG, or WebP up to 5 MB. EXIF metadata is stripped automatically.
+            JPEG, PNG, or WebP up to 2 MB. EXIF metadata is stripped automatically.
           </p>
         </div>
       </div>

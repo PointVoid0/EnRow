@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getPublicEnv } from "@/lib/env";
 import { checkSlidingWindowRateLimit, getClientIp } from "@/lib/server/auth/rate-limit";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { resendOtpSchema } from "@/lib/validation/schemas";
@@ -34,9 +35,13 @@ export async function POST(request: Request) {
   }
 
   const supabase = await createServerSupabaseClient();
+  const appUrl = getPublicEnv().NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
   await supabase.auth.resend({
     type: "signup",
     email: parsed.data.email,
+    options: {
+      emailRedirectTo: `${appUrl}/auth/confirm?next=/wallet`,
+    },
   });
 
   return NextResponse.json({ ok: true }, { status: 200 });

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getPublicEnv } from "@/lib/env";
 import { validatePasswordStrength } from "@/lib/server/auth/password-policy";
 import { checkSlidingWindowRateLimit, getClientIp } from "@/lib/server/auth/rate-limit";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
@@ -60,6 +61,7 @@ export async function POST(request: Request) {
   }
 
   const supabase = await createServerSupabaseClient();
+  const appUrl = getPublicEnv().NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
   const { error: signUpError } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
@@ -68,6 +70,7 @@ export async function POST(request: Request) {
         full_name: parsed.data.fullName,
         username: parsed.data.username,
       },
+      emailRedirectTo: `${appUrl}/auth/confirm?next=/wallet`,
     },
   });
 

@@ -19,7 +19,7 @@ export default async function WalletPage() {
   const { upcoming, past } = await getUserWalletTickets(user.id);
 
   return (
-    <div className="min-h-screen bg-bg">
+    <div className="min-h-screen bg-canvas text-ink">
       <header className="border-b border-border bg-surface">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4">
           <Link href="/" className="text-lg font-bold tracking-tight text-accent">

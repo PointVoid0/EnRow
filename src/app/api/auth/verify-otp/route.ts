@@ -20,16 +20,29 @@ export async function POST(request: Request) {
   }
 
   const ip = getClientIp(request);
-  const rate = checkSlidingWindowRateLimit({
+  const ipRate = checkSlidingWindowRateLimit({
     key: `auth:verify-otp:${ip}:${parsed.data.email}`,
     limit: 5,
     windowMs: 10 * 60 * 1000,
   });
 
-  if (!rate.allowed) {
+  if (!ipRate.allowed) {
     return NextResponse.json(
       { error: "Too many verification attempts. Please request a new code later." },
-      { status: 429, headers: { "Retry-After": String(rate.retryAfterSec) } },
+      { status: 429, headers: { "Retry-After": String(ipRate.retryAfterSec) } },
+    );
+  }
+
+  const emailRate = checkSlidingWindowRateLimit({
+    key: `auth:verify-otp:email:${parsed.data.email}`,
+    limit: 10,
+    windowMs: 10 * 60 * 1000,
+  });
+
+  if (!emailRate.allowed) {
+    return NextResponse.json(
+      { error: "Too many verification attempts. Please request a new code later." },
+      { status: 429, headers: { "Retry-After": String(emailRate.retryAfterSec) } },
     );
   }
 

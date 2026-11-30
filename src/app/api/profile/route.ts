@@ -74,10 +74,20 @@ export async function PATCH(request: Request) {
   }
 
   if (parsed.data.avatarUrl !== null) {
-    const publicMediaPrefix = `${getPublicEnv().NEXT_PUBLIC_SUPABASE_URL.replace(/\/$/, "")}/storage/v1/object/public/public-media/`;
-    if (!parsed.data.avatarUrl.startsWith(publicMediaPrefix)) {
+    let validAvatarUrl = false;
+    try {
+      const expectedOrigin = new URL(getPublicEnv().NEXT_PUBLIC_SUPABASE_URL).origin;
+      const parsedUrl = new URL(parsed.data.avatarUrl);
+      validAvatarUrl =
+        parsedUrl.origin === expectedOrigin &&
+        !parsedUrl.pathname.includes("..") &&
+        parsedUrl.pathname.startsWith(`/storage/v1/object/public/public-media/avatars/${user.id}/`);
+    } catch {
+      validAvatarUrl = false;
+    }
+    if (!validAvatarUrl) {
       return NextResponse.json(
-        { error: "Avatar URL must reference EnRow public-media storage." },
+        { error: "Avatar URL must reference your EnRow public-media avatar upload." },
         { status: 400 },
       );
     }

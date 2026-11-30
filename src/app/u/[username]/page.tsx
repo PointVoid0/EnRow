@@ -36,7 +36,13 @@ export default async function PublicProfilePage({
   params: Promise<{ username: string }>;
 }) {
   const { username: rawUsername } = await params;
-  const parsed = usernameSchema.safeParse(decodeURIComponent(rawUsername).replace(/^@/, ""));
+  let decodedUsername: string;
+  try {
+    decodedUsername = decodeURIComponent(rawUsername);
+  } catch {
+    notFound();
+  }
+  const parsed = usernameSchema.safeParse(decodedUsername.replace(/^@/, ""));
 
   if (!parsed.success) {
     notFound();
@@ -63,7 +69,7 @@ export default async function PublicProfilePage({
   const attendedEvents = Array.isArray(profile.attended_events) ? profile.attended_events : [];
 
   return (
-    <div className="min-h-screen bg-bg">
+    <div className="min-h-screen bg-canvas text-ink">
       <header className="border-b border-border bg-surface">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-4">
           <Link href="/" className="text-lg font-bold tracking-tight text-accent">

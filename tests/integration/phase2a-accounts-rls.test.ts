@@ -349,6 +349,30 @@ describe("Phase 2A Accounts, Guest Linking, Storage RLS & Privacy Profiles", () 
     expect(search.events.map((e) => e.slug)).toEqual([`pub-dir-${suffix}`]);
     expect(search.organizers.some((o) => o.username === `alpha_${suffix}`)).toBe(true);
     expect(JSON.stringify(search)).not.toContain(u1Email);
+
+    const { data: handleJson, error: handleErr } = await anon.rpc("search_public_directory", {
+      p_query: `@alpha_${suffix}`,
+      p_limit: 10,
+    });
+    expect(handleErr).toBeNull();
+    const handleSearch = handleJson as {
+      organizers: Array<{ username: string }>;
+    };
+    expect(handleSearch.organizers.some((o) => o.username === `alpha_${suffix}`)).toBe(true);
+
+    const { data: underscoreJson, error: underscoreErr } = await anon.rpc(
+      "search_public_directory",
+      {
+        p_query: `alpha_${suffix}`,
+        p_limit: 10,
+      },
+    );
+    expect(underscoreErr).toBeNull();
+    const underscoreSearch = underscoreJson as {
+      organizers: Array<{ username: string }>;
+    };
+    expect(underscoreSearch.organizers.some((o) => o.username === `alpha_${suffix}`)).toBe(true);
+    expect(JSON.stringify(handleSearch)).not.toContain(u1Email);
   });
 
   it("blocks direct client writes to public-media and all direct reads/writes on private payment-proofs", async () => {
