@@ -26,21 +26,41 @@ export default async function HomePage() {
             </span>
             <span className="text-base font-bold tracking-tight">EnRow</span>
           </div>
-          <nav className="flex items-center gap-3">
+          <nav className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/search"
+              className="enrow-pressable rounded-lg px-3.5 py-2 text-sm font-semibold text-ink hover:bg-subtle"
+            >
+              Search
+            </Link>
             {user ? (
-              <Link
-                href="/dashboard"
-                className="enrow-pressable rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover"
-              >
-                Open dashboard
-              </Link>
+              <>
+                <Link
+                  href="/wallet"
+                  className="enrow-pressable rounded-lg px-3.5 py-2 text-sm font-semibold text-ink hover:bg-subtle"
+                >
+                  Ticket Wallet
+                </Link>
+                <Link
+                  href="/settings/profile"
+                  className="enrow-pressable rounded-lg px-3.5 py-2 text-sm font-semibold text-ink hover:bg-subtle"
+                >
+                  Profile
+                </Link>
+                <Link
+                  href="/dashboard"
+                  className="enrow-pressable rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover"
+                >
+                  Open dashboard
+                </Link>
+              </>
             ) : (
               <>
                 <Link
                   href="/login"
                   className="enrow-pressable rounded-lg px-3.5 py-2 text-sm font-semibold text-ink hover:bg-subtle"
                 >
-                  Organizer sign in
+                  Sign in
                 </Link>
                 <Link
                   href="/signup"

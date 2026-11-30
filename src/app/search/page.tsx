@@ -1,0 +1,79 @@
+import Link from "next/link";
+import {
+  DirectorySearchClient,
+  type DirectorySearchResults,
+} from "@/components/search/DirectorySearchClient";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+
+export const dynamic = "force-dynamic";
+
+export default async function SearchPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
+  const { q: rawQ } = await searchParams;
+  const initialQuery = (rawQ ?? "").trim().slice(0, 80);
+
+  let initialResults: DirectorySearchResults = {
+    events: [],
+    organizers: [],
+    groups: [],
+  };
+
+  if (initialQuery.length >= 2) {
+    const supabase = await createServerSupabaseClient();
+    const { data } = await supabase.rpc("search_public_directory", {
+      p_query: initialQuery,
+      p_limit: 12,
+    });
+    if (data && typeof data === "object" && !Array.isArray(data)) {
+      const record = data as Record<string, unknown>;
+      initialResults = {
+        events: Array.isArray(record.events)
+          ? (record.events as DirectorySearchResults["events"])
+          : [],
+        organizers: Array.isArray(record.organizers)
+          ? (record.organizers as DirectorySearchResults["organizers"])
+          : [],
+        groups: Array.isArray(record.groups) ? record.groups : [],
+      };
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-bg">
+      <header className="border-b border-border bg-surface">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
+          <Link href="/" className="text-lg font-bold tracking-tight text-accent">
+            EnRow
+          </Link>
+          <div className="flex items-center gap-3 text-sm font-medium">
+            <Link href="/wallet" className="text-ink hover:text-accent">
+              Ticket Wallet
+            </Link>
+            <Link href="/dashboard" className="text-ink hover:text-accent">
+              Dashboard
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-5xl px-4 py-8">
+        <div className="mb-6">
+          <h1 className="text-2xl font-bold tracking-tight text-ink">
+            Search Events &amp; Organizers
+          </h1>
+          <p className="mt-1 text-sm text-muted">
+            Find public EnRow events and verified organizers by title, venue, or `@username`.
+          </p>
+        </div>
+
+        <DirectorySearchClient
+          initialQuery={initialQuery}
+          initialResults={initialResults}
+        />
+      </main>
+    </div>
+  );
+}

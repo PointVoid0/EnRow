@@ -28,6 +28,17 @@ export default async function DashboardLayout({
               </span>
               EnRow Organizer
             </Link>
+            <nav className="flex flex-wrap items-center gap-3 text-xs font-medium sm:gap-4 sm:text-sm">
+              <Link href="/wallet" className="text-muted hover:text-ink">
+                Ticket Wallet
+              </Link>
+              <Link href="/search" className="text-muted hover:text-ink">
+                Search
+              </Link>
+              <Link href="/settings/profile" className="text-muted hover:text-ink">
+                Profile
+              </Link>
+            </nav>
           </div>
 
           <div className="flex items-center gap-4">
