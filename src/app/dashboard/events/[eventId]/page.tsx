@@ -93,6 +93,7 @@ export default async function EditEventPage({
           bannerUrl: eventRow.banner_url,
           requiresApproval: eventRow.requires_approval,
           maxCapacity: eventRow.max_capacity ? String(eventRow.max_capacity) : "",
+          seatHoldMinutes: eventRow.seat_hold_minutes ?? 20,
           venueName: eventRow.venue_name,
           venueAddress: eventRow.venue_address,
           venueLat: eventRow.venue_lat,
@@ -104,6 +105,7 @@ export default async function EditEventPage({
             name: t.name,
             description: t.description,
             maxCapacity: t.max_capacity ? String(t.max_capacity) : "",
+            priceCentavos: t.price_centavos ?? 0,
           })),
         }}
       />

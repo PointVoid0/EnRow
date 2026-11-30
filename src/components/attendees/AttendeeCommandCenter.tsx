@@ -1,13 +1,16 @@
 "use client";
 
-import { Download, Mail, RotateCcw, ShieldX, UserCheck } from "lucide-react";
+import { Download, Mail, Receipt, RotateCcw, ShieldX, UserCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Toast } from "@/components/ui/Toast";
-import { formatSingleTimestamp } from "@/lib/domain/formatters";
+import {
+  formatPesoFromCentavos,
+  formatSingleTimestamp,
+} from "@/lib/domain/formatters";
 
 export interface AttendeeRow {
   id: string;
@@ -20,6 +23,18 @@ export interface AttendeeRow {
   status: string;
   emailStatus: string;
   checkedInAt: string | null;
+  expectedAmountCentavos?: number;
+  paymentRefNormalized?: string | null;
+  paymentProofUploadedAt?: string | null;
+  paymentProofPurgedAt?: string | null;
+}
+
+interface VerifyProofPayload {
+  expectedAmountCentavos: number;
+  paymentRefNormalized: string | null;
+  paymentProofUploadedAt: string | null;
+  paymentProofPurgedAt: string | null;
+  signedUrl: string | null;
 }
 
 type AuditModalState =
@@ -40,11 +55,18 @@ export function AttendeeCommandCenter({
   const [reason, setReason] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ msg: string; tone: "success" | "error" } | null>(null);
+  const [verifyTicket, setVerifyTicket] = useState<AttendeeRow | null>(null);
+  const [verifyLoading, setVerifyLoading] = useState(false);
+  const [verifyError, setVerifyError] = useState<string | null>(null);
+  const [verifyData, setVerifyData] = useState<VerifyProofPayload | null>(null);
+  const [rejectReason, setRejectReason] = useState("");
 
   const counts = useMemo(() => {
     const issued = attendees.filter((a) => a.status === "ISSUED" || a.status === "CHECKED_IN").length;
     const checkedIn = attendees.filter((a) => a.status === "CHECKED_IN").length;
-    const pending = attendees.filter((a) => a.status === "PENDING_APPROVAL").length;
+    const pending = attendees.filter(
+      (a) => a.status === "PENDING_APPROVAL" || a.status === "PENDING_VERIFICATION",
+    ).length;
     return { issued, checkedIn, pending };
   }, [attendees]);
 
@@ -61,6 +83,27 @@ export function AttendeeCommandCenter({
       );
     });
   }, [attendees, search, statusFilter]);
+
+  async function openVerifyModal(row: AttendeeRow) {
+    setVerifyTicket(row);
+    setVerifyLoading(true);
+    setVerifyError(null);
+    setVerifyData(null);
+    setRejectReason("");
+    try {
+      const res = await fetch(`/api/tickets/${row.id}/payment-proof-url`);
+      const json = (await res.json()) as VerifyProofPayload & { error?: string };
+      if (!res.ok) {
+        setVerifyError(json.error ?? "Failed to load payment proof.");
+        return;
+      }
+      setVerifyData(json);
+    } catch {
+      setVerifyError("Network error while loading payment receipt.");
+    } finally {
+      setVerifyLoading(false);
+    }
+  }
 
   async function callTicketEndpoint(
     ticketId: string,
@@ -130,6 +173,8 @@ export function AttendeeCommandCenter({
             className="rounded-lg border border-border bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-accent"
           >
             <option value="ALL">All statuses</option>
+            <option value="PENDING_PAYMENT">Pending payment</option>
+            <option value="PENDING_VERIFICATION">Pending verification</option>
             <option value="PENDING_APPROVAL">Pending approval</option>
             <option value="ISSUED">Issued</option>
             <option value="CHECKED_IN">Checked in</option>
@@ -179,19 +224,31 @@ export function AttendeeCommandCenter({
                   <p className="font-mono text-xs font-bold text-ink tabular-nums">
                     {row.ticketCode}
                   </p>
-                  <p className="text-xs text-muted">{row.tierName}</p>
+                  <p className="text-xs text-muted">
+                    {row.tierName}
+                    {(row.expectedAmountCentavos ?? 0) > 0
+                      ? ` · ${formatPesoFromCentavos(row.expectedAmountCentavos ?? 0)}`
+                      : ""}
+                  </p>
+                  {row.paymentRefNormalized && (
+                    <p className="mt-0.5 font-mono text-[11px] font-semibold text-accent tabular-nums">
+                      Ref: {row.paymentRefNormalized}
+                    </p>
+                  )}
                 </td>
                 <td className="px-4 py-3">
                   <Badge
                     tone={
                       row.status === "CHECKED_IN" || row.status === "ISSUED"
                         ? "green"
-                        : row.status === "PENDING_APPROVAL"
+                        : row.status === "PENDING_APPROVAL" ||
+                            row.status === "PENDING_VERIFICATION" ||
+                            row.status === "PENDING_PAYMENT"
                           ? "amber"
                           : "red"
                     }
                   >
-                    {row.status.replace("_", " ")}
+                    {row.status.replace(/_/g, " ")}
                   </Badge>
                   {row.checkedInAt && (
                     <p className="mt-1 font-mono text-[11px] text-muted tabular-nums">
@@ -214,6 +271,17 @@ export function AttendeeCommandCenter({
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex flex-wrap justify-end gap-1.5">
+                    {row.status === "PENDING_VERIFICATION" && (
+                      <Button
+                        size="sm"
+                        disabled={busyId === row.id}
+                        onClick={() => void openVerifyModal(row)}
+                      >
+                        <Receipt className="h-3.5 w-3.5" />
+                        Verify Receipt
+                      </Button>
+                    )}
+
                     {row.status === "PENDING_APPROVAL" && (
                       <>
                         <Button
@@ -372,6 +440,131 @@ export function AttendeeCommandCenter({
               </Button>
             </div>
           </form>
+        )}
+      </Modal>
+
+      <Modal
+        open={verifyTicket !== null}
+        onClose={() => setVerifyTicket(null)}
+        title="Verify E-Wallet Payment Receipt"
+      >
+        {verifyTicket && (
+          <div className="space-y-4">
+            {verifyLoading && (
+              <p className="text-sm text-muted">Loading signed payment receipt...</p>
+            )}
+
+            {verifyError && (
+              <div
+                role="alert"
+                className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800"
+              >
+                {verifyError}
+              </div>
+            )}
+
+            {!verifyLoading && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-3 rounded-xl border border-border bg-subtle/40 p-4">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+                      Expected Ticket Price
+                    </p>
+                    <p className="mt-0.5 font-mono text-2xl font-bold text-ink tabular-nums">
+                      {formatPesoFromCentavos(
+                        verifyData?.expectedAmountCentavos ??
+                          verifyTicket.expectedAmountCentavos ??
+                          0,
+                      )}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+                      Normalized Reference
+                    </p>
+                    <p className="mt-0.5 font-mono text-sm font-bold text-ink tabular-nums">
+                      {verifyData?.paymentRefNormalized ??
+                        verifyTicket.paymentRefNormalized ??
+                        "—"}
+                    </p>
+                  </div>
+
+                  <div className="text-xs text-muted">
+                    <p className="font-semibold text-ink">{verifyTicket.attendeeName}</p>
+                    <p>{verifyTicket.tierName}</p>
+                    <p className="font-mono">{verifyTicket.ticketCode}</p>
+                  </div>
+
+                  <div>
+                    <label htmlFor="verify-reject-reason" className="block text-xs font-medium text-ink">
+                      Reject reason (optional)
+                    </label>
+                    <input
+                      id="verify-reject-reason"
+                      type="text"
+                      value={rejectReason}
+                      onChange={(e) => setRejectReason(e.target.value)}
+                      placeholder="e.g., Underpaid amount or invalid reference"
+                      className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-1.5 text-xs text-ink outline-none focus:border-accent"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex min-h-[200px] items-center justify-center rounded-xl border border-border bg-subtle/30 p-3">
+                  {verifyData?.signedUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={verifyData.signedUrl}
+                      alt="Payment receipt screenshot"
+                      className="max-h-72 rounded object-contain"
+                    />
+                  ) : (
+                    <p className="text-center text-xs text-muted">
+                      {verifyData?.paymentProofPurgedAt
+                        ? "Receipt was purged under retention policy."
+                        : "Receipt image unavailable."}
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-3">
+              <Button variant="secondary" onClick={() => setVerifyTicket(null)}>
+                Cancel
+              </Button>
+              <Button
+                variant="danger"
+                disabled={busyId === verifyTicket.id}
+                onClick={async () => {
+                  const ok = await callTicketEndpoint(
+                    verifyTicket.id,
+                    "reject",
+                    rejectReason.trim() ? { reason: rejectReason.trim() } : {},
+                    "Payment rejected and seat released.",
+                  );
+                  if (ok) setVerifyTicket(null);
+                }}
+              >
+                Reject &amp; release seat
+              </Button>
+              <Button
+                disabled={busyId === verifyTicket.id}
+                onClick={async () => {
+                  const ok = await callTicketEndpoint(
+                    verifyTicket.id,
+                    "approve",
+                    undefined,
+                    "Payment verified and QR email queued.",
+                  );
+                  if (ok) setVerifyTicket(null);
+                }}
+              >
+                Approve &amp; issue QR
+              </Button>
+            </div>
+          </div>
         )}
       </Modal>
 

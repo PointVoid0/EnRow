@@ -14,6 +14,7 @@ export interface EditableTier {
   name: string;
   description: string;
   maxCapacity: string;
+  priceCentavos?: number;
 }
 
 export interface ManagedGroupOption {
@@ -33,6 +34,7 @@ export interface EditableEvent {
   bannerUrl?: string | null;
   requiresApproval: boolean;
   maxCapacity: string;
+  seatHoldMinutes?: number;
   venueName: string;
   venueAddress: string;
   venueLat: number | null;
@@ -74,6 +76,9 @@ export function EventEditorForm({
     initialEvent?.requiresApproval ?? false,
   );
   const [maxCapacity, setMaxCapacity] = useState(initialEvent?.maxCapacity ?? "");
+  const [seatHoldMinutes, setSeatHoldMinutes] = useState(
+    initialEvent?.seatHoldMinutes ?? 20,
+  );
   const [venueName, setVenueName] = useState(initialEvent?.venueName ?? "");
   const [venueAddress, setVenueAddress] = useState(initialEvent?.venueAddress ?? "");
   const [venueLat, setVenueLat] = useState<number | null>(initialEvent?.venueLat ?? null);
@@ -133,6 +138,7 @@ export function EventEditorForm({
         bannerUrl: bannerUrl || null,
         requiresApproval,
         maxCapacity: maxCapacity.trim() ? Number(maxCapacity) : null,
+        seatHoldMinutes,
         venueName,
         venueAddress,
         venueLat,
@@ -145,7 +151,7 @@ export function EventEditorForm({
           name: t.name,
           description: t.description,
           maxCapacity: t.maxCapacity.trim() ? Number(t.maxCapacity) : null,
-          priceCentavos: 0 as const,
+          priceCentavos: t.priceCentavos ?? 0,
         })),
       };
 
@@ -165,6 +171,7 @@ export function EventEditorForm({
           name: string;
           description: string | null;
           max_capacity: number | null;
+          price_centavos?: number;
         }>;
         error?: string;
       };
@@ -184,6 +191,7 @@ export function EventEditorForm({
               name: t.name,
               description: t.description ?? "",
               maxCapacity: t.max_capacity === null ? "" : String(t.max_capacity),
+              priceCentavos: t.price_centavos ?? 0,
             })),
           );
         }
@@ -439,6 +447,25 @@ export function EventEditorForm({
               className="mt-1.5 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-accent"
             />
           </div>
+          <div>
+            <label htmlFor="ev-hold-minutes" className="block text-sm font-medium text-ink">
+              Seat hold window (minutes, 15–30)
+            </label>
+            <input
+              id="ev-hold-minutes"
+              type="number"
+              min={15}
+              max={30}
+              value={seatHoldMinutes}
+              onChange={(e) => {
+                const n = Number(e.target.value);
+                if (Number.isFinite(n)) {
+                  setSeatHoldMinutes(n);
+                }
+              }}
+              className="mt-1.5 w-full rounded-lg border border-border bg-surface px-3 py-2 font-mono text-sm text-ink outline-none focus:border-accent"
+            />
+          </div>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -515,14 +542,14 @@ export function EventEditorForm({
 
         <div className="space-y-3 border-t border-border pt-6">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-ink">Ticket tiers (Free in Phase 1)</h2>
+            <h2 className="text-base font-bold text-ink">Ticket tiers (₱0 = Free)</h2>
             <Button
               size="sm"
               variant="secondary"
               onClick={() =>
                 setTiers((prev) => [
                   ...prev,
-                  { name: "", description: "", maxCapacity: "" },
+                  { name: "", description: "", maxCapacity: "", priceCentavos: 0 },
                 ])
               }
             >
@@ -534,7 +561,7 @@ export function EventEditorForm({
           {tiers.map((tier, idx) => (
             <div
               key={tier.id ?? idx}
-              className="grid items-end gap-3 rounded-xl border border-border bg-subtle/40 p-3 sm:grid-cols-[1.2fr_1.4fr_0.8fr_auto]"
+              className="grid items-end gap-3 rounded-xl border border-border bg-subtle/40 p-3 sm:grid-cols-[1.1fr_1.3fr_0.7fr_0.7fr_auto]"
             >
               <div>
                 <label className="block text-xs font-medium text-muted">Tier name</label>
@@ -565,6 +592,34 @@ export function EventEditorForm({
                     )
                   }
                   className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-1.5 text-sm text-ink"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor={`tier-price-${idx}`}
+                  className="block text-xs font-medium text-muted"
+                >
+                  Price (₱ PHP)
+                </label>
+                <input
+                  id={`tier-price-${idx}`}
+                  aria-label={`Tier ${idx + 1} price (PHP)`}
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  value={((tier.priceCentavos ?? 0) / 100).toString()}
+                  onChange={(e) => {
+                    const raw = Number(e.target.value);
+                    const centavos = Number.isFinite(raw)
+                      ? Math.max(0, Math.round(raw * 100))
+                      : 0;
+                    setTiers((prev) =>
+                      prev.map((item, i) =>
+                        i === idx ? { ...item, priceCentavos: centavos } : item,
+                      ),
+                    );
+                  }}
+                  className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-1.5 font-mono text-sm text-ink"
                 />
               </div>
               <div>

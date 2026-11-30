@@ -543,6 +543,14 @@ export function GroupWorkspaceClient({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {canManage && (
+              <Link
+                href={`/dashboard/groups/${group.slug}/payouts`}
+                className="enrow-pressable inline-flex min-h-[42px] items-center justify-center rounded-lg border border-border bg-surface px-3.5 py-2 text-xs font-semibold text-ink hover:bg-subtle"
+              >
+                Payouts
+              </Link>
+            )}
             {canManage && !group.archivedAt && (
               <Link
                 href={`/dashboard/events/new?groupId=${group.id}`}

@@ -41,6 +41,10 @@ export default async function EventAttendeesPage({
       status,
       email_status,
       checked_in_at,
+      expected_amount_centavos,
+      payment_ref_normalized,
+      payment_proof_uploaded_at,
+      payment_proof_purged_at,
       ticket_tiers!inner ( name )
     `,
     )
@@ -62,6 +66,10 @@ export default async function EventAttendeesPage({
       status: row.status,
       emailStatus: row.email_status,
       checkedInAt: row.checked_in_at,
+      expectedAmountCentavos: row.expected_amount_centavos ?? 0,
+      paymentRefNormalized: row.payment_ref_normalized ?? null,
+      paymentProofUploadedAt: row.payment_proof_uploaded_at ?? null,
+      paymentProofPurgedAt: row.payment_proof_purged_at ?? null,
     };
   });
 
