@@ -6,6 +6,7 @@ import {
   getClientIp,
 } from "@/lib/server/auth/rate-limit";
 import {
+  dispatchPaymentHoldEmail,
   dispatchPendingApprovalEmail,
   dispatchRecoveryEmail,
   dispatchTicketIssuedEmail,
@@ -34,7 +35,8 @@ interface ReserveRpcResult {
     | "REGISTRATION_CLOSED"
     | "EVENT_NOT_FOUND"
     | "TIER_NOT_FOUND"
-    | "GROUP_MEMBERS_ONLY";
+    | "GROUP_MEMBERS_ONLY"
+    | "PAYOUT_NOT_CONFIGURED";
   ticket_id?: string;
   ticket_code?: string;
   status?: string;
@@ -166,6 +168,13 @@ export async function POST(
     );
   }
 
+  if (result.outcome === "PAYOUT_NOT_CONFIGURED") {
+    return NextResponse.json(
+      { error: "Organizer has not configured a payout channel for this paid ticket yet." },
+      { status: 400 },
+    );
+  }
+
   if (result.outcome === "CREATED" && result.ticket_id) {
     const ticketId = result.ticket_id;
     const status = result.status;
@@ -174,6 +183,8 @@ export async function POST(
         await dispatchTicketIssuedEmail(ticketId);
       } else if (status === "PENDING_APPROVAL") {
         await dispatchPendingApprovalEmail(ticketId);
+      } else if (status === "PENDING_PAYMENT") {
+        await dispatchPaymentHoldEmail(ticketId);
       }
     });
     return NextResponse.json(NEUTRAL_CONFIRMATION, { status: 200 });

@@ -1,5 +1,9 @@
 import "server-only";
 import { mintSignedQrPayload } from "@/lib/server/crypto/ticket-qr";
+import {
+  listActiveEventPayoutChannels,
+  type PublicPayoutChannelInfo,
+} from "@/lib/server/payouts/channels";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { Database } from "@/types/database";
 
@@ -14,13 +18,19 @@ export interface WalletTicketItem {
   attendeeOrg: string;
   tierName: string;
   priceCentavos: number;
+  expectedAmountCentavos?: number;
   holdExpiresAt: string | null;
+  paymentRefNormalized?: string | null;
+  paymentProofUploadedAt?: string | null;
+  payoutChannels?: PublicPayoutChannelInfo[];
   checkedInAt: string | null;
   rejectionReason: string | null;
   revocationReason: string | null;
   qrPayload: string | null;
   event: {
     id: string;
+    hostId?: string;
+    groupId?: string | null;
     slug: string;
     title: string;
     status: EventStatus;
@@ -36,6 +46,8 @@ export interface WalletTicketItem {
 
 interface RawEventJoin {
   id: string;
+  host_id?: string;
+  group_id?: string | null;
   slug: string;
   title: string;
   status: EventStatus;
@@ -60,6 +72,9 @@ interface RawWalletTicketRow {
   attendee_name: string;
   attendee_org: string;
   hold_expires_at: string | null;
+  expected_amount_centavos?: number;
+  payment_ref_normalized?: string | null;
+  payment_proof_uploaded_at?: string | null;
   checked_in_at: string | null;
   rejection_reason: string | null;
   revocation_reason: string | null;
@@ -81,11 +96,16 @@ const WALLET_SELECT = `
   attendee_name,
   attendee_org,
   hold_expires_at,
+  expected_amount_centavos,
+  payment_ref_normalized,
+  payment_proof_uploaded_at,
   checked_in_at,
   rejection_reason,
   revocation_reason,
   events!inner (
     id,
+    host_id,
+    group_id,
     slug,
     title,
     status,
@@ -133,13 +153,19 @@ function mapWalletRow(row: RawWalletTicketRow): WalletTicketItem | null {
     attendeeOrg: row.attendee_org,
     tierName: tier.name,
     priceCentavos: tier.price_centavos,
+    expectedAmountCentavos: row.expected_amount_centavos ?? tier.price_centavos,
     holdExpiresAt: row.hold_expires_at,
+    paymentRefNormalized: row.payment_ref_normalized ?? null,
+    paymentProofUploadedAt: row.payment_proof_uploaded_at ?? null,
+    payoutChannels: [],
     checkedInAt: row.checked_in_at,
     rejectionReason: row.rejection_reason,
     revocationReason: row.revocation_reason,
     qrPayload,
     event: {
       id: evt.id,
+      hostId: evt.host_id,
+      groupId: evt.group_id ?? null,
       slug: evt.slug,
       title: evt.title,
       status: evt.status,
@@ -184,6 +210,17 @@ export async function getUserWalletTickets(userId: string): Promise<{
     const item = mapWalletRow(raw);
     if (!item) continue;
 
+    if (
+      item.status === "PENDING_PAYMENT" &&
+      item.event.status !== "CANCELLED" &&
+      item.event.status !== "COMPLETED"
+    ) {
+      item.payoutChannels = await listActiveEventPayoutChannels({
+        hostId: item.event.hostId ?? "",
+        groupId: item.event.groupId ?? null,
+      });
+    }
+
     const isUpcoming =
       !INACTIVE_TICKET_STATUSES.has(item.status) &&
       item.event.status !== "COMPLETED" &&
@@ -223,5 +260,18 @@ export async function getUserWalletTicketById(
     return null;
   }
 
-  return mapWalletRow(data as unknown as RawWalletTicketRow);
+  const item = mapWalletRow(data as unknown as RawWalletTicketRow);
+  if (
+    item &&
+    item.status === "PENDING_PAYMENT" &&
+    item.event.status !== "CANCELLED" &&
+    item.event.status !== "COMPLETED"
+  ) {
+    item.payoutChannels = await listActiveEventPayoutChannels({
+      hostId: item.event.hostId ?? "",
+      groupId: item.event.groupId ?? null,
+    });
+  }
+
+  return item;
 }

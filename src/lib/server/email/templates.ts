@@ -1,5 +1,11 @@
 import "server-only";
-import { buildOsmMapUrl, formatEventTimeRange } from "@/lib/domain/formatters";
+import {
+  buildOsmMapUrl,
+  formatEventTimeRange,
+  formatPesoFromCentavos,
+  formatSingleTimestamp,
+} from "@/lib/domain/formatters";
+import type { PublicPayoutChannelInfo } from "@/lib/server/payouts/channels";
 
 export interface EmailEventInfo {
   title: string;
@@ -199,5 +205,64 @@ export function renderGroupInviteEmail(params: {
   `,
   );
   const text = `You're invited to join ${params.groupName} as ${params.invitedRole} on EnRow.\nCreate an account or sign in with this email to accept: ${params.signupUrl}`;
+  return { subject, html, text };
+}
+
+export function renderPaymentHoldEmail(params: {
+  event: EmailEventInfo;
+  attendeeName: string;
+  tierName: string;
+  expectedAmountCentavos: number;
+  holdExpiresAt: string;
+  statusUrl: string;
+  payoutChannels: PublicPayoutChannelInfo[];
+}): { subject: string; html: string; text: string } {
+  const amountLabel = formatPesoFromCentavos(params.expectedAmountCentavos);
+  const expiryLabel = formatSingleTimestamp(params.holdExpiresAt, params.event.timezone);
+  const subject = `Complete Payment (${amountLabel}) for ${params.event.title}`;
+
+  const channelsHtml =
+    params.payoutChannels.length > 0
+      ? params.payoutChannels
+          .map(
+            (ch) => `
+          <div style="border:1px solid #CBD5E1;border-radius:8px;padding:12px;margin:8px 0;background:#F8FAFC;">
+            <p style="margin:0 0 4px;font-weight:700;color:#0F172A;">${escapeHtml(ch.provider)} — ${escapeHtml(ch.label)}</p>
+            <p style="margin:0 0 2px;font-size:14px;color:#334155;">Account Name: <strong>${escapeHtml(ch.accountName)}</strong></p>
+            <p style="margin:0;font-size:14px;font-family:monospace;color:#0F172A;">Account Number: <strong>${escapeHtml(ch.accountNumber)}</strong></p>
+          </div>
+        `,
+          )
+          .join("")
+      : `<p style="margin:8px 0;font-size:14px;color:#475569;">Open your payment link below to view active organizer e-wallet accounts.</p>`;
+
+  const channelsText = params.payoutChannels
+    .map((ch) => `- ${ch.provider} (${ch.label}): ${ch.accountName} / ${ch.accountNumber}`)
+    .join("\n");
+
+  const html = wrapEmailLayout(
+    subject,
+    `
+    <h1 style="margin:0 0 12px;font-size:20px;color:#0F172A;">Seat hold reserved — payment required, ${escapeHtml(params.attendeeName)}</h1>
+    <p style="margin:0 0 12px;color:#334155;font-size:15px;">Your seat for <strong>${escapeHtml(params.tierName)}</strong> is temporarily reserved. Send <strong>${escapeHtml(amountLabel)}</strong> via PH e-wallet and upload your receipt before <strong>${escapeHtml(expiryLabel)}</strong>.</p>
+    ${channelsHtml}
+    ${renderEventSummaryHtml(params.event)}
+    <p style="margin:20px 0;">
+      <a href="${escapeHtml(params.statusUrl)}" style="display:inline-block;background:#1D4ED8;color:#FFFFFF;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:8px;">Upload Payment Proof</a>
+    </p>
+    <p style="margin:0;font-size:13px;color:#64748B;">Your ticket QR code will be issued only after the organizer verifies your payment receipt.</p>
+  `,
+  );
+
+  const text = [
+    `Seat hold reserved for ${params.event.title} (${params.tierName}).`,
+    `Amount Due: ${amountLabel}`,
+    `Hold Expires: ${expiryLabel}`,
+    channelsText,
+    `Upload payment proof here: ${params.statusUrl}`,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+
   return { subject, html, text };
 }

@@ -37,6 +37,19 @@ vi.mock("@/lib/server/crypto/ticket-qr", () => ({
   ),
 }));
 
+vi.mock("@/lib/server/payouts/channels", () => ({
+  listActiveEventPayoutChannels: vi.fn().mockResolvedValue([
+    {
+      id: "66666666-6666-4666-8666-666666666661",
+      provider: "GCASH",
+      label: "Sample CS Council",
+      accountName: "Sample CS Council",
+      accountNumber: "0917 000 0000",
+      qrImageUrl: "/demo/mock-ewallet-qr.png",
+    },
+  ]),
+}));
+
 import { GET as getWalletTickets } from "@/app/api/wallet/tickets/route";
 import { GET as getWalletTicketById } from "@/app/api/wallet/tickets/[ticketId]/route";
 import { getUserWalletTickets } from "@/lib/server/tickets/wallet";
@@ -210,9 +223,11 @@ describe("Phase 2A Home Ticket Wallet service & APIs", () => {
       "ENR-AAA2-0002",
       "ENR-AAA1-0001",
     ]);
-    // Issued active ticket gets QR; pending payment gets null QR
+    // Issued active ticket gets QR; pending payment gets null QR + snapshotted amount + active payout channels
     expect(wallet.upcoming[0]?.qrPayload).toContain("v1.");
     expect(wallet.upcoming[1]?.qrPayload).toBeNull();
+    expect(wallet.upcoming[1]?.expectedAmountCentavos).toBe(50000);
+    expect(wallet.upcoming[1]?.payoutChannels).toHaveLength(1);
 
     // Past sorted startsAt DESC: Later REVOKED (+5d), Cancelled (+2d), Old Completed (-10d)
     expect(wallet.past.map((t) => t.ticketCode)).toEqual([

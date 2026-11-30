@@ -40,7 +40,7 @@ export async function POST(
       updated_at: new Date().toISOString(),
     })
     .eq("id", ticketId)
-    .eq("status", "PENDING_APPROVAL")
+    .in("status", ["PENDING_APPROVAL", "PENDING_VERIFICATION"])
     .select("id, status, qr_version")
     .maybeSingle();
 

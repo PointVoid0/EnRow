@@ -4,6 +4,10 @@ import { getServerEnv } from "@/lib/env.server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { hashOpaqueToken } from "@/lib/server/crypto/gate-pass";
 import { mintSignedQrPayload, type TicketStatus } from "@/lib/server/crypto/ticket-qr";
+import {
+  listActiveEventPayoutChannels,
+  type PublicPayoutChannelInfo,
+} from "@/lib/server/payouts/channels";
 
 export type TokenPurpose = "CONFIRMATION" | "RECOVERY";
 
@@ -60,6 +64,11 @@ export interface ResolvedTicketStatus {
   attendeeName: string;
   attendeeOrg: string;
   tierName: string;
+  expectedAmountCentavos: number;
+  holdExpiresAt: string | null;
+  paymentRefNormalized: string | null;
+  paymentProofUploadedAt: string | null;
+  payoutChannels: PublicPayoutChannelInfo[];
   qrPayload: string | null;
   checkedInAt: string | null;
   rejectionReason: string | null;
@@ -77,6 +86,33 @@ export interface ResolvedTicketStatus {
     startsAt: string;
     endsAt: string;
   };
+}
+
+export async function verifyTicketStatusTokenForTicket(
+  rawToken: string,
+  ticketId: string,
+): Promise<boolean> {
+  const trimmed = rawToken.trim();
+  if (!trimmed) {
+    return false;
+  }
+
+  const tokenHash = hashOpaqueToken(trimmed);
+  const admin = createAdminSupabaseClient();
+  const { data: tokenRow, error } = await admin
+    .from("ticket_recovery_tokens")
+    .select("ticket_id, expires_at")
+    .eq("token_hash", tokenHash)
+    .maybeSingle();
+
+  if (error || !tokenRow) {
+    return false;
+  }
+
+  return (
+    tokenRow.ticket_id === ticketId &&
+    new Date(tokenRow.expires_at).getTime() > Date.now()
+  );
 }
 
 export async function resolveTicketStatusToken(
@@ -108,6 +144,10 @@ export async function resolveTicketStatusToken(
       status,
       attendee_name,
       attendee_org,
+      hold_expires_at,
+      expected_amount_centavos,
+      payment_ref_normalized,
+      payment_proof_uploaded_at,
       checked_in_at,
       rejection_reason,
       revocation_reason,
@@ -115,6 +155,8 @@ export async function resolveTicketStatusToken(
       tier_id,
       events!inner (
         id,
+        host_id,
+        group_id,
         slug,
         title,
         status,
@@ -127,7 +169,8 @@ export async function resolveTicketStatusToken(
         ends_at
       ),
       ticket_tiers!inner (
-        name
+        name,
+        price_centavos
       )
     `,
     )
@@ -156,6 +199,21 @@ export async function resolveTicketStatusToken(
       })
     : null;
 
+  const canUploadProof =
+    ticket.status === "PENDING_PAYMENT" &&
+    evt.status !== "CANCELLED" &&
+    evt.status !== "COMPLETED";
+
+  const payoutChannels = canUploadProof
+    ? await listActiveEventPayoutChannels(
+        {
+          hostId: evt.host_id,
+          groupId: evt.group_id ?? null,
+        },
+        admin,
+      )
+    : [];
+
   return {
     ticketId: ticket.id,
     ticketCode: ticket.ticket_code,
@@ -163,6 +221,11 @@ export async function resolveTicketStatusToken(
     attendeeName: ticket.attendee_name,
     attendeeOrg: ticket.attendee_org,
     tierName: tier.name,
+    expectedAmountCentavos: ticket.expected_amount_centavos ?? tier.price_centavos ?? 0,
+    holdExpiresAt: ticket.hold_expires_at ?? null,
+    paymentRefNormalized: ticket.payment_ref_normalized ?? null,
+    paymentProofUploadedAt: ticket.payment_proof_uploaded_at ?? null,
+    payoutChannels,
     qrPayload,
     checkedInAt: ticket.checked_in_at,
     rejectionReason: ticket.rejection_reason,
