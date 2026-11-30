@@ -200,6 +200,7 @@ export async function PATCH(
         label: existing.label,
         account_name: existing.account_name,
         account_number: existing.account_number,
+        qr_image_url: existing.qr_image_url,
         is_active: existing.is_active,
       },
       newSnapshot: {
@@ -207,6 +208,7 @@ export async function PATCH(
         label: updated.label,
         account_name: updated.account_name,
         account_number: updated.account_number,
+        qr_image_url: updated.qr_image_url,
         is_active: updated.is_active,
       },
     },

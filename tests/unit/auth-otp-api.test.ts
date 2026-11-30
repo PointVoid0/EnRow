@@ -235,5 +235,36 @@ describe("Phase 2A OTP auth & password policy", () => {
       }),
     );
     expect(blocked.status).toBe(429);
+
+    // Rotating x-forwarded-for IPs must hit the email-scoped resend limit
+    for (let i = 0; i < 5; i += 1) {
+      const okRot = await resendOtpPost(
+        new Request("http://localhost/api/auth/resend-otp", {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-forwarded-for": `198.51.100.${i + 10}` },
+          body: JSON.stringify({ email: "rotate-resend@example.com" }),
+        }),
+      );
+      expect(okRot.status).toBe(200);
+    }
+    const emailBlocked = await resendOtpPost(
+      new Request("http://localhost/api/auth/resend-otp", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-forwarded-for": "198.51.100.99" },
+        body: JSON.stringify({ email: "rotate-resend@example.com" }),
+      }),
+    );
+    expect(emailBlocked.status).toBe(429);
+
+    // Supabase upstream 429 must propagate 429 instead of silent 200
+    mockResend.mockResolvedValueOnce({ data: {}, error: { status: 429, message: "Too many" } });
+    const upstream429 = await resendOtpPost(
+      new Request("http://localhost/api/auth/resend-otp", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.55" },
+        body: JSON.stringify({ email: "upstream429@example.com" }),
+      }),
+    );
+    expect(upstream429.status).toBe(429);
   });
 });

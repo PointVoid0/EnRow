@@ -101,7 +101,9 @@ export function AttendeeCommandCenter({
     setRejectReason("");
     try {
       const res = await fetch(`/api/tickets/${row.id}/payment-proof-url`);
-      const json = (await res.json()) as VerifyProofPayload & { error?: string };
+      const json = (await res.json().catch(() => ({}))) as VerifyProofPayload & {
+        error?: string;
+      };
       if (seq !== verifyReqSeq.current) return;
       if (!res.ok) {
         setVerifyError(json.error ?? "Failed to load payment proof.");
@@ -191,6 +193,7 @@ export function AttendeeCommandCenter({
             <option value="PENDING_APPROVAL">Pending approval</option>
             <option value="ISSUED">Issued</option>
             <option value="CHECKED_IN">Checked in</option>
+            <option value="EXPIRED">Expired</option>
             <option value="REJECTED">Rejected</option>
             <option value="REVOKED">Revoked</option>
           </select>
@@ -577,7 +580,7 @@ export function AttendeeCommandCenter({
                 Reject &amp; release seat
               </Button>
               <Button
-                disabled={verifyLoading || busyId === verifyTicket.id}
+                disabled={verifyLoading || Boolean(verifyError) || busyId === verifyTicket.id}
                 onClick={async () => {
                   const ok = await callTicketEndpoint(
                     verifyTicket.id,

@@ -38,7 +38,7 @@ async function handlePurge(request: Request) {
   const { data: oldEvents, error: eventsErr } = await admin
     .from("events")
     .select("id")
-    .in("status", ["COMPLETED", "CANCELLED"])
+    .neq("status", "DRAFT")
     .lt("ends_at", cutoffIso);
 
   if (eventsErr) {
@@ -50,56 +50,70 @@ async function handlePurge(request: Request) {
   }
 
   const eventIds = oldEvents.map((e) => e.id);
-  const { data: candidates, error: ticketsErr } = await admin
-    .from("tickets")
-    .select("id, payment_proof_path")
-    .in("event_id", eventIds)
-    .not("payment_proof_path", "is", null)
-    .is("payment_proof_purged_at", null)
-    .limit(200);
+  const batchSize = 200;
+  const maxBatches = 20;
+  let purgedCount = 0;
+  let checkedCount = 0;
 
-  if (ticketsErr) {
-    return NextResponse.json({ error: ticketsErr.message }, { status: 500 });
-  }
+  for (let batch = 0; batch < maxBatches; batch += 1) {
+    const { data: candidates, error: ticketsErr } = await admin
+      .from("tickets")
+      .select("id, payment_proof_path")
+      .in("event_id", eventIds)
+      .not("payment_proof_path", "is", null)
+      .is("payment_proof_purged_at", null)
+      .limit(batchSize);
 
-  if (!candidates || candidates.length === 0) {
-    return NextResponse.json({ purgedCount: 0, checkedCount: 0 });
-  }
+    if (ticketsErr) {
+      return NextResponse.json({ error: ticketsErr.message }, { status: 500 });
+    }
 
-  const pathsToDelete = candidates
-    .map((c) => c.payment_proof_path)
-    .filter((p): p is string => typeof p === "string" && p.length > 0);
+    if (!candidates || candidates.length === 0) {
+      break;
+    }
 
-  if (pathsToDelete.length > 0) {
-    const { error: removeErr } = await admin.storage
-      .from("payment-proofs")
-      .remove(pathsToDelete);
+    checkedCount += candidates.length;
 
-    if (removeErr) {
-      return NextResponse.json(
-        { error: `Failed to remove payment proofs from storage: ${removeErr.message}` },
-        { status: 500 },
-      );
+    const pathsToDelete = candidates
+      .map((c) => c.payment_proof_path)
+      .filter((p): p is string => typeof p === "string" && p.length > 0);
+
+    if (pathsToDelete.length > 0) {
+      const { error: removeErr } = await admin.storage
+        .from("payment-proofs")
+        .remove(pathsToDelete);
+
+      if (removeErr) {
+        return NextResponse.json(
+          { error: `Failed to remove payment proofs from storage: ${removeErr.message}` },
+          { status: 500 },
+        );
+      }
+    }
+
+    const ticketIds = candidates.map((c) => c.id);
+    const { error: updateErr } = await admin
+      .from("tickets")
+      .update({
+        payment_proof_path: null,
+        payment_proof_purged_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .in("id", ticketIds);
+
+    if (updateErr) {
+      return NextResponse.json({ error: updateErr.message }, { status: 500 });
+    }
+
+    purgedCount += ticketIds.length;
+    if (candidates.length < batchSize) {
+      break;
     }
   }
 
-  const ticketIds = candidates.map((c) => c.id);
-  const { error: updateErr } = await admin
-    .from("tickets")
-    .update({
-      payment_proof_path: null,
-      payment_proof_purged_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    })
-    .in("id", ticketIds);
-
-  if (updateErr) {
-    return NextResponse.json({ error: updateErr.message }, { status: 500 });
-  }
-
   return NextResponse.json({
-    purgedCount: ticketIds.length,
-    checkedCount: candidates.length,
+    purgedCount,
+    checkedCount,
   });
 }
 

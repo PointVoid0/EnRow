@@ -1,6 +1,7 @@
 import "server-only";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import type { Database } from "@/types/database";
 
 type ServerSupabase = Awaited<ReturnType<typeof createServerSupabaseClient>>;
 
@@ -26,7 +27,6 @@ export async function hasEventManagementAccess(
 
   return membership?.role === "OWNER" || membership?.role === "ADMIN";
 }
-import type { Database } from "@/types/database";
 
 type TicketRow = Database["public"]["Tables"]["tickets"]["Row"];
 type EventRow = Database["public"]["Tables"]["events"]["Row"];

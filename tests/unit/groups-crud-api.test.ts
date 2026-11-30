@@ -9,6 +9,7 @@ const mockMemberRoleMaybeSingle = vi.fn();
 const mockGroupMaybeSingle = vi.fn();
 const mockGroupUpdateSingle = vi.fn();
 const mockMembersSelectOrder = vi.fn();
+const mockEventsOrder = vi.fn();
 
 vi.mock("@/lib/supabase/server", () => ({
   createServerSupabaseClient: vi.fn(async () => ({
@@ -63,7 +64,16 @@ vi.mock("@/lib/supabase/admin", () => ({
           })),
         };
       }
-      if (table === "group_invites" || table === "group_join_requests" || table === "events") {
+      if (table === "events") {
+        return {
+          select: vi.fn(() => ({
+            eq: vi.fn(() => ({
+              order: mockEventsOrder,
+            })),
+          })),
+        };
+      }
+      if (table === "group_invites" || table === "group_join_requests") {
         return {
           select: vi.fn(() => ({
             eq: vi.fn(() => ({
@@ -125,6 +135,7 @@ describe("Phase 2B Groups CRUD, Join Code & Member Role APIs", () => {
       error: null,
     });
     mockMembersSelectOrder.mockResolvedValue({ data: [], error: null });
+    mockEventsOrder.mockResolvedValue({ data: [], error: null });
   });
 
   it("rejects unauthenticated requests with 401", async () => {
@@ -240,7 +251,15 @@ describe("Phase 2B Groups CRUD, Join Code & Member Role APIs", () => {
     expect(await ownerArchive.json()).toEqual({ ok: true, mode: "ARCHIVED" });
   });
 
-  it("omits joinCode for MEMBER/STAFF on GET /api/groups/[groupId] and includes it for OWNER/ADMIN", async () => {
+  it("omits joinCode and DRAFT events for MEMBER/STAFF on GET /api/groups/[groupId] and includes them for OWNER/ADMIN", async () => {
+    mockEventsOrder.mockResolvedValue({
+      data: [
+        { id: "ev-draft", title: "Secret Draft", status: "DRAFT" },
+        { id: "ev-pub", title: "Public Event", status: "PUBLISHED" },
+      ],
+      error: null,
+    });
+
     mockMemberRoleMaybeSingle.mockResolvedValueOnce({ data: { role: "MEMBER" }, error: null });
     const memberRes = await getGroupWorkspace(new Request(`http://localhost/api/groups/${GROUP_ID}`), {
       params: Promise.resolve({ groupId: GROUP_ID }),
@@ -248,6 +267,7 @@ describe("Phase 2B Groups CRUD, Join Code & Member Role APIs", () => {
     expect(memberRes.status).toBe(200);
     const memberBody = await memberRes.json();
     expect(memberBody.group.joinCode).toBeNull();
+    expect(memberBody.events.map((e: { id: string }) => e.id)).toEqual(["ev-pub"]);
 
     mockMemberRoleMaybeSingle.mockResolvedValueOnce({ data: { role: "ADMIN" }, error: null });
     const adminRes = await getGroupWorkspace(new Request(`http://localhost/api/groups/${GROUP_ID}`), {
@@ -256,6 +276,7 @@ describe("Phase 2B Groups CRUD, Join Code & Member Role APIs", () => {
     expect(adminRes.status).toBe(200);
     const adminBody = await adminRes.json();
     expect(adminBody.group.joinCode).toBe("GRP-DEMO-2026");
+    expect(adminBody.events.map((e: { id: string }) => e.id)).toEqual(["ev-draft", "ev-pub"]);
   });
 
   it("maps member role RBAC errors (FORBIDDEN 403, SOLE_OWNER_CANNOT_LEAVE 409) and join codes cleanly", async () => {

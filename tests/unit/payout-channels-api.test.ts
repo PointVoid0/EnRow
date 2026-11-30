@@ -167,6 +167,10 @@ describe("Owner-Only Payout Channels CRUD & Audit APIs", () => {
         payout_channel_id: CHANNEL_ID,
         action: "CREATED",
         actor_user_id: USER_OWNER,
+        new_snapshot: expect.objectContaining({
+          qr_image_url:
+            "http://127.0.0.1:54321/storage/v1/object/public/public-media/payout-qrs/1/qr.png",
+        }),
       }),
     );
   });

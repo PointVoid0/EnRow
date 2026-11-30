@@ -317,9 +317,9 @@ export function EventEditorForm({
           </div>
 
           <div>
-            <label htmlFor="ev-banner-upload" className="block text-sm font-medium text-ink">
+            <span className="block text-sm font-medium text-ink">
               Event banner <span className="text-muted">(optional)</span>
-            </label>
+            </span>
             <div className="mt-1.5 flex flex-wrap items-center gap-2.5">
               <label
                 htmlFor="ev-banner-upload"

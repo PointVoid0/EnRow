@@ -114,7 +114,7 @@ export async function GET(_request: Request, context: RouteContext) {
         myRole: membership.role,
       },
       members: membersRes.data ?? [],
-      events: eventsRes.data ?? [],
+      events: (eventsRes.data ?? []).filter((ev) => canManage || ev.status !== "DRAFT"),
       invites,
       joinRequests,
     },

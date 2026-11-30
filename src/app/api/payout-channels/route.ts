@@ -179,6 +179,7 @@ export async function POST(request: Request) {
         label: created.label,
         account_name: created.account_name,
         account_number: created.account_number,
+        qr_image_url: created.qr_image_url,
         is_active: created.is_active,
       },
     },

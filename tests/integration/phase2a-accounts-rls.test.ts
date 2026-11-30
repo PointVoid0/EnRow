@@ -424,4 +424,40 @@ describe("Phase 2A Accounts, Guest Linking, Storage RLS & Privacy Profiles", () 
       .download(`proofs/${suffix}.png`);
     expect(authDownload.error).not.toBeNull();
   });
+
+  it("blocks direct PostgREST profile updates to unowned avatar_url or spoofed email", async () => {
+    const suffix = crypto.randomUUID().slice(0, 8);
+    const pass = "EnRowTestPass2026!";
+    const userEmail = `profguard-${suffix}@example.com`;
+    const createdUser = await createTestUser({
+      email: userEmail,
+      password: pass,
+      fullName: "Profile Guard User",
+      username: `pg_${suffix}`,
+      emailConfirm: true,
+    });
+    const authed = await signInAsUser(userEmail, pass);
+
+    // 1. Direct external avatar pixel via PostgREST MUST fail
+    const evilAvatarRes = await authed
+      .from("profiles")
+      .update({ avatar_url: "https://evil.example.com/tracker.png" })
+      .eq("id", createdUser.id);
+    expect(evilAvatarRes.error).not.toBeNull();
+
+    // 2. Direct email spoofing via PostgREST MUST fail
+    const spoofEmailRes = await authed
+      .from("profiles")
+      .update({ email: `victim-${suffix}@example.com` })
+      .eq("id", createdUser.id);
+    expect(spoofEmailRes.error).not.toBeNull();
+
+    // 3. Owned public-media avatar URL succeeds
+    const validAvatarUrl = `http://127.0.0.1:54321/storage/v1/object/public/public-media/avatars/${createdUser.id}/avatar.webp`;
+    const validRes = await authed
+      .from("profiles")
+      .update({ avatar_url: validAvatarUrl })
+      .eq("id", createdUser.id);
+    expect(validRes.error).toBeNull();
+  });
 });

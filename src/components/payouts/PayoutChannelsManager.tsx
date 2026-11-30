@@ -289,9 +289,9 @@ export function PayoutChannelsManager({
 
           <div className="flex flex-wrap items-center gap-4">
             <div>
-              <label htmlFor="payout-qr-upload" className="block text-sm font-medium text-ink">
+              <span className="block text-sm font-medium text-ink">
                 Payout QR image (PNG/JPG/WEBP)
-              </label>
+              </span>
               <div className="mt-1.5 flex items-center gap-3">
                 <label
                   htmlFor="payout-qr-upload"

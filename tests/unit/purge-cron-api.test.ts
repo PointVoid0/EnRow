@@ -62,7 +62,7 @@ describe("Payment Proof Retention Purge Cron API", () => {
       if (table === "events") {
         return {
           select: () => ({
-            in: () => ({
+            neq: () => ({
               lt: vi.fn().mockResolvedValue({
                 data: [{ id: "22222222-2222-4222-8222-222222222221" }],
                 error: null,
