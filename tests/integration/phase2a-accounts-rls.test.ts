@@ -213,6 +213,17 @@ describe("Phase 2A Accounts, Guest Linking, Storage RLS & Privacy Profiles", () 
       username: `org_${suffix}`,
     });
 
+    const { data: realGroup } = await admin
+      .from("groups")
+      .insert({
+        name: `Solo Privacy Group ${suffix}`,
+        slug: `solo-prv-${suffix}`,
+        join_code: `GRP-P${suffix.slice(0, 3).toUpperCase()}-V${suffix.slice(3, 6).toUpperCase()}`,
+        created_by: orgUser.id,
+      })
+      .select("id")
+      .single();
+
     // Solo public event vs Group-hosted public event
     await admin.from("events").insert([
       {
@@ -229,7 +240,7 @@ describe("Phase 2A Accounts, Guest Linking, Storage RLS & Privacy Profiles", () 
       {
         slug: `grp-pub-${suffix}`,
         host_id: orgUser.id,
-        group_id: crypto.randomUUID(),
+        group_id: realGroup!.id,
         title: "Group Hosted Hidden From Solo Profile",
         status: "PUBLISHED",
         visibility: "PUBLIC",

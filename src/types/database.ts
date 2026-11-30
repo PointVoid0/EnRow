@@ -57,17 +57,23 @@ isOneToOne: false
                   ]
                 },"events": {
                   Row: {
-                    "created_at": string,"description": string,"ends_at": string,"group_id": string | null,"host_id": string,"id": string,"max_capacity": number | null,"requires_approval": boolean,"seat_hold_minutes": number,"slug": string,"starts_at": string,"status": Database["public"]['Enums']["event_status"],"timezone": string,"title": string,"updated_at": string,"venue_address": string,"venue_lat": number | null,"venue_lng": number | null,"venue_name": string,"visibility": Database["public"]['Enums']["event_visibility"]
+                    "banner_url": string | null,"created_at": string,"description": string,"ends_at": string,"group_id": string | null,"host_id": string,"id": string,"max_capacity": number | null,"requires_approval": boolean,"seat_hold_minutes": number,"slug": string,"starts_at": string,"status": Database["public"]['Enums']["event_status"],"timezone": string,"title": string,"updated_at": string,"venue_address": string,"venue_lat": number | null,"venue_lng": number | null,"venue_name": string,"visibility": Database["public"]['Enums']["event_visibility"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"description"?: string,"ends_at": string,"group_id"?: string | null,"host_id": string,"id"?: string,"max_capacity"?: number | null,"requires_approval"?: boolean,"seat_hold_minutes"?: number,"slug": string,"starts_at": string,"status"?: Database["public"]['Enums']["event_status"],"timezone"?: string,"title": string,"updated_at"?: string,"venue_address"?: string,"venue_lat"?: number | null,"venue_lng"?: number | null,"venue_name": string,"visibility"?: Database["public"]['Enums']["event_visibility"]
+                    "banner_url"?: string | null,"created_at"?: string,"description"?: string,"ends_at": string,"group_id"?: string | null,"host_id": string,"id"?: string,"max_capacity"?: number | null,"requires_approval"?: boolean,"seat_hold_minutes"?: number,"slug": string,"starts_at": string,"status"?: Database["public"]['Enums']["event_status"],"timezone"?: string,"title": string,"updated_at"?: string,"venue_address"?: string,"venue_lat"?: number | null,"venue_lng"?: number | null,"venue_name": string,"visibility"?: Database["public"]['Enums']["event_visibility"]
                   }
                   Update: {
-                    "created_at"?: string,"description"?: string,"ends_at"?: string,"group_id"?: string | null,"host_id"?: string,"id"?: string,"max_capacity"?: number | null,"requires_approval"?: boolean,"seat_hold_minutes"?: number,"slug"?: string,"starts_at"?: string,"status"?: Database["public"]['Enums']["event_status"],"timezone"?: string,"title"?: string,"updated_at"?: string,"venue_address"?: string,"venue_lat"?: number | null,"venue_lng"?: number | null,"venue_name"?: string,"visibility"?: Database["public"]['Enums']["event_visibility"]
+                    "banner_url"?: string | null,"created_at"?: string,"description"?: string,"ends_at"?: string,"group_id"?: string | null,"host_id"?: string,"id"?: string,"max_capacity"?: number | null,"requires_approval"?: boolean,"seat_hold_minutes"?: number,"slug"?: string,"starts_at"?: string,"status"?: Database["public"]['Enums']["event_status"],"timezone"?: string,"title"?: string,"updated_at"?: string,"venue_address"?: string,"venue_lat"?: number | null,"venue_lng"?: number | null,"venue_name"?: string,"visibility"?: Database["public"]['Enums']["event_visibility"]
                   }
                   Relationships: [
                     {
+      foreignKeyName: "events_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "groups"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "events_host_id_fkey"
       columns: ["host_id"]
 isOneToOne: false
@@ -98,6 +104,128 @@ isOneToOne: false
       columns: ["event_id"]
 isOneToOne: false
       referencedRelation: "events"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"group_invites": {
+                  Row: {
+                    "admin_approved_at": string | null,"admin_approved_by": string | null,"created_at": string,"expires_at": string,"group_id": string,"id": string,"invited_by": string,"invited_role": Database["public"]['Enums']["group_role"],"is_member_referral": boolean,"status": Database["public"]['Enums']["group_request_status"],"target_email_normalized": string | null,"target_user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "admin_approved_at"?: string | null,"admin_approved_by"?: string | null,"created_at"?: string,"expires_at": string,"group_id": string,"id"?: string,"invited_by": string,"invited_role"?: Database["public"]['Enums']["group_role"],"is_member_referral"?: boolean,"status"?: Database["public"]['Enums']["group_request_status"],"target_email_normalized"?: string | null,"target_user_id"?: string | null
+                  }
+                  Update: {
+                    "admin_approved_at"?: string | null,"admin_approved_by"?: string | null,"created_at"?: string,"expires_at"?: string,"group_id"?: string,"id"?: string,"invited_by"?: string,"invited_role"?: Database["public"]['Enums']["group_role"],"is_member_referral"?: boolean,"status"?: Database["public"]['Enums']["group_request_status"],"target_email_normalized"?: string | null,"target_user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "group_invites_admin_approved_by_fkey"
+      columns: ["admin_approved_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "group_invites_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "groups"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "group_invites_invited_by_fkey"
+      columns: ["invited_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "group_invites_target_user_id_fkey"
+      columns: ["target_user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"group_join_requests": {
+                  Row: {
+                    "created_at": string,"group_id": string,"id": string,"reviewed_at": string | null,"reviewed_by": string | null,"status": Database["public"]['Enums']["group_request_status"],"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"group_id": string,"id"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["group_request_status"],"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"group_id"?: string,"id"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["group_request_status"],"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "group_join_requests_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "groups"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "group_join_requests_reviewed_by_fkey"
+      columns: ["reviewed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "group_join_requests_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"group_members": {
+                  Row: {
+                    "group_id": string,"id": string,"invited_by": string | null,"joined_at": string,"role": Database["public"]['Enums']["group_role"],"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "group_id": string,"id"?: string,"invited_by"?: string | null,"joined_at"?: string,"role": Database["public"]['Enums']["group_role"],"user_id": string
+                  }
+                  Update: {
+                    "group_id"?: string,"id"?: string,"invited_by"?: string | null,"joined_at"?: string,"role"?: Database["public"]['Enums']["group_role"],"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "group_members_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "groups"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "group_members_invited_by_fkey"
+      columns: ["invited_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "group_members_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"groups": {
+                  Row: {
+                    "archived_at": string | null,"avatar_url": string | null,"created_at": string,"created_by": string,"description": string,"id": string,"join_code": string,"join_mode": Database["public"]['Enums']["group_join_mode"],"max_members": number | null,"name": string,"slug": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"created_by": string,"description"?: string,"id"?: string,"join_code": string,"join_mode"?: Database["public"]['Enums']["group_join_mode"],"max_members"?: number | null,"name": string,"slug": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"created_by"?: string,"description"?: string,"id"?: string,"join_code"?: string,"join_mode"?: Database["public"]['Enums']["group_join_mode"],"max_members"?: number | null,"name"?: string,"slug"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "groups_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
                   ]
@@ -237,14 +365,32 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "admin_manual_checkin":
+            "accept_group_invite":
+{ Args: { "p_invite_id": string }; Returns: Json
+                           },
+"admin_manual_checkin":
 { Args: { "p_actor_label": string,"p_actor_user_id": string,"p_reason": string,"p_ticket_id": string }; Returns: Json
                            },
 "admin_undo_checkin":
 { Args: { "p_actor_label": string,"p_actor_user_id": string,"p_reason": string,"p_ticket_id": string }; Returns: Json
                            },
+"approve_group_join_request":
+{ Args: { "p_request_id": string }; Returns: Json
+                           },
+"can_manage_event":
+{ Args: { "p_event_id": string,"p_user_id": string }; Returns: boolean
+                           },
 "checkin_ticket_atomic":
 { Args: { "p_actor_label": string,"p_actor_user_id": string,"p_event_id": string,"p_method"?: string,"p_ticket_id": string }; Returns: Json
+                           },
+"close_or_archive_group":
+{ Args: { "p_group_id": string }; Returns: Json
+                           },
+"create_group_with_owner":
+{ Args: { "p_avatar_url": string,"p_description": string,"p_join_code": string,"p_join_mode": Database["public"]['Enums']["group_join_mode"],"p_max_members": number,"p_name": string,"p_slug": string }; Returns: Json
+                           },
+"decline_group_invite":
+{ Args: { "p_invite_id": string }; Returns: Json
                            },
 "expire_stale_ticket_holds":
 { Args: { "p_event_id"?: string }; Returns: number
@@ -252,21 +398,48 @@ isOneToOne: false
 "get_event_availability":
 { Args: { "p_event_id": string }; Returns: Json
                            },
+"get_public_group":
+{ Args: { "p_slug": string }; Returns: Json
+                           },
 "get_public_profile":
 { Args: { "p_username": string }; Returns: Json
                            },
+"has_group_role":
+{ Args: { "p_group_id": string,"p_roles": (Database["public"]['Enums']["group_role"])[],"p_user_id": string }; Returns: boolean
+                           },
+"join_group_by_code":
+{ Args: { "p_join_code": string }; Returns: Json
+                           },
+"leave_or_remove_group_member":
+{ Args: { "p_group_id": string,"p_target_user_id": string }; Returns: Json
+                           },
+"link_verified_group_invites":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "link_verified_guest_tickets":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"preview_group_by_join_code":
+{ Args: { "p_join_code": string }; Returns: Json
+                           },
+"reject_group_join_request":
+{ Args: { "p_request_id": string }; Returns: Json
                            },
 "reserve_ticket_seat":
 { Args: { "p_attendee_email": string,"p_attendee_name": string,"p_attendee_org": string,"p_attendee_phone": string,"p_event_id": string,"p_ra10173_consent_at": string,"p_ticket_code": string,"p_tier_id": string,"p_user_id"?: string }; Returns: Json
                            },
 "search_public_directory":
 { Args: { "p_limit"?: number,"p_query": string }; Returns: Json
+                           },
+"transfer_group_ownership":
+{ Args: { "p_group_id": string,"p_new_owner_id": string }; Returns: Json
+                           },
+"update_group_member_role":
+{ Args: { "p_group_id": string,"p_new_role": Database["public"]['Enums']["group_role"],"p_target_user_id": string }; Returns: Json
                            }
           }
           Enums: {
-            "email_delivery_status": "PENDING"|"SENT"|"FAILED","event_status": "DRAFT"|"PUBLISHED"|"REGISTRATION_CLOSED"|"COMPLETED"|"CANCELLED","event_visibility": "PUBLIC"|"UNLISTED"|"GROUP_ONLY","payment_method": "FREE"|"EWALLET"|"CASH_ONSITE","ticket_audit_action": "APPROVED"|"REJECTED"|"CHECKED_IN"|"MANUAL_CHECKIN"|"UNDO_CHECKIN"|"REVOKED"|"EMAIL_RESENT"|"RECOVERY_REQUESTED","ticket_status": "PENDING_PAYMENT"|"PENDING_VERIFICATION"|"PENDING_APPROVAL"|"ISSUED"|"CHECKED_IN"|"EXPIRED"|"REJECTED"|"REVOKED"
+            "email_delivery_status": "PENDING"|"SENT"|"FAILED","event_status": "DRAFT"|"PUBLISHED"|"REGISTRATION_CLOSED"|"COMPLETED"|"CANCELLED","event_visibility": "PUBLIC"|"UNLISTED"|"GROUP_ONLY","group_join_mode": "INSTANT"|"APPROVAL_REQUIRED","group_request_status": "PENDING"|"APPROVED"|"REJECTED"|"CANCELLED","group_role": "OWNER"|"ADMIN"|"STAFF"|"MEMBER","payment_method": "FREE"|"EWALLET"|"CASH_ONSITE","ticket_audit_action": "APPROVED"|"REJECTED"|"CHECKED_IN"|"MANUAL_CHECKIN"|"UNDO_CHECKIN"|"REVOKED"|"EMAIL_RESENT"|"RECOVERY_REQUESTED","ticket_status": "PENDING_PAYMENT"|"PENDING_VERIFICATION"|"PENDING_APPROVAL"|"ISSUED"|"CHECKED_IN"|"EXPIRED"|"REJECTED"|"REVOKED"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -386,7 +559,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "email_delivery_status": ["PENDING", "SENT", "FAILED"],"event_status": ["DRAFT", "PUBLISHED", "REGISTRATION_CLOSED", "COMPLETED", "CANCELLED"],"event_visibility": ["PUBLIC", "UNLISTED", "GROUP_ONLY"],"payment_method": ["FREE", "EWALLET", "CASH_ONSITE"],"ticket_audit_action": ["APPROVED", "REJECTED", "CHECKED_IN", "MANUAL_CHECKIN", "UNDO_CHECKIN", "REVOKED", "EMAIL_RESENT", "RECOVERY_REQUESTED"],"ticket_status": ["PENDING_PAYMENT", "PENDING_VERIFICATION", "PENDING_APPROVAL", "ISSUED", "CHECKED_IN", "EXPIRED", "REJECTED", "REVOKED"]
+            "email_delivery_status": ["PENDING", "SENT", "FAILED"],"event_status": ["DRAFT", "PUBLISHED", "REGISTRATION_CLOSED", "COMPLETED", "CANCELLED"],"event_visibility": ["PUBLIC", "UNLISTED", "GROUP_ONLY"],"group_join_mode": ["INSTANT", "APPROVAL_REQUIRED"],"group_request_status": ["PENDING", "APPROVED", "REJECTED", "CANCELLED"],"group_role": ["OWNER", "ADMIN", "STAFF", "MEMBER"],"payment_method": ["FREE", "EWALLET", "CASH_ONSITE"],"ticket_audit_action": ["APPROVED", "REJECTED", "CHECKED_IN", "MANUAL_CHECKIN", "UNDO_CHECKIN", "REVOKED", "EMAIL_RESENT", "RECOVERY_REQUESTED"],"ticket_status": ["PENDING_PAYMENT", "PENDING_VERIFICATION", "PENDING_APPROVAL", "ISSUED", "CHECKED_IN", "EXPIRED", "REJECTED", "REVOKED"]
           }
         }
 } as const
