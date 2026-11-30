@@ -15,6 +15,15 @@ export default function ResetPasswordPage() {
 
   useEffect(() => {
     let active = true;
+    try {
+      if (window.sessionStorage.getItem("enrow_password_updated") === "1") {
+        window.sessionStorage.removeItem("enrow_password_updated");
+        router.replace("/dashboard");
+        return;
+      }
+    } catch {
+      // Ignore storage access errors
+    }
     const supabase = createBrowserSupabaseClient();
     void supabase.auth.getUser().then(({ data }) => {
       if (active) {
@@ -24,7 +33,7 @@ export default function ResetPasswordPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [router]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -47,7 +56,12 @@ export default function ResetPasswordPage() {
         setError(updateErr.message);
         return;
       }
-      router.push("/dashboard");
+      try {
+        window.sessionStorage.setItem("enrow_password_updated", "1");
+      } catch {
+        // Ignore storage errors
+      }
+      router.replace("/dashboard");
       router.refresh();
     } catch {
       setError("Network error updating password. Please try again.");
@@ -66,7 +80,7 @@ export default function ResetPasswordPage() {
           Set a new password
         </h1>
         <p className="mt-1 text-sm text-muted">
-          Choose a new organizer password with at least 12 characters.
+          Choose a new password with at least 12 characters.
         </p>
 
         {hasSession === false ? (

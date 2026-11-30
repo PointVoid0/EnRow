@@ -1,68 +1,103 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 
-export default function SignupPage() {
+function SignupForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState(searchParams.get("email") ?? "");
   const [password, setPassword] = useState("");
+  const [inviteCode, setInviteCode] = useState(searchParams.get("inviteCode") ?? "");
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    async function redirectIfSignedIn() {
+      try {
+        const supabase = createBrowserSupabaseClient();
+        const { data } = await supabase.auth.getUser();
+        if (active && data.user) {
+          router.replace("/dashboard");
+        }
+      } catch {
+        // Ignore when browser auth client is unconfigured
+      }
+    }
+    void redirectIfSignedIn();
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        void redirectIfSignedIn();
+      }
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => {
+      active = false;
+      window.removeEventListener("pageshow", onPageShow);
+    };
+  }, [router]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    setNotice(null);
 
     if (password.length < 12) {
       setError("Password must be at least 12 characters.");
       return;
     }
 
+    const normalizedEmail = email.trim().toLowerCase();
+    const normalizedUsername = username.trim().replace(/^@/, "").toLowerCase();
+
     setLoading(true);
     try {
-      const supabase = createBrowserSupabaseClient();
-      const { data, error: signUpError } = await supabase.auth.signUp({
-        email: email.trim(),
-        password,
-        options: {
-          data: { full_name: fullName.trim() },
-          emailRedirectTo: `${window.location.origin}/auth/confirm`,
-        },
+      const response = await fetch("/api/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fullName: fullName.trim(),
+          username: normalizedUsername,
+          email: normalizedEmail,
+          password,
+          inviteCode: inviteCode.trim() || undefined,
+        }),
       });
-      if (signUpError) {
-        setError(signUpError.message);
+
+      const payload = (await response.json().catch(() => ({}))) as { error?: string };
+      if (!response.ok) {
+        setError(payload.error ?? "Unable to create account.");
         return;
       }
-      if (data.session) {
-        router.push("/dashboard");
-        router.refresh();
-        return;
+
+      const trimmedInvite = inviteCode.trim().toUpperCase();
+      const otpQuery = new URLSearchParams({ email: normalizedEmail });
+      if (trimmedInvite) {
+        otpQuery.set("inviteCode", trimmedInvite);
       }
-      setNotice(
-        "Check your email to confirm your organizer account before signing in.",
-      );
+      router.replace(`/verify-otp?${otpQuery.toString()}`);
+    } catch {
+      setError("Network error while creating your account. Please try again.");
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md rounded-xl border border-border bg-surface p-8 shadow-sm">
+    <div className="enrow-frost-card w-full max-w-md rounded-2xl p-8">
         <Link href="/" className="text-sm font-bold text-accent">
           EnRow — Verified Event Ticketing &amp; Fast Check-In
         </Link>
         <h1 className="mt-4 text-2xl font-bold tracking-tight text-ink">
-          Create organizer account
+          Create EnRow account
         </h1>
         <p className="mt-1 text-sm text-muted">
-          Attendees do not need an account to register for events.
+          Save tickets in your Home Wallet or host events. One-off guest checkout still needs no
+          account.
         </p>
 
         {error && (
@@ -71,15 +106,6 @@ export default function SignupPage() {
             className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
           >
             {error}
-          </div>
-        )}
-
-        {notice && (
-          <div
-            role="status"
-            className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
-          >
-            {notice}
           </div>
         )}
 
@@ -97,8 +123,31 @@ export default function SignupPage() {
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               className="mt-1.5 w-full rounded-lg border border-border bg-surface px-3.5 py-2.5 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-blue-500/20"
-              placeholder="Alex Rivera"
+              placeholder="Maria Santos"
             />
+          </div>
+
+          <div>
+            <label htmlFor="username" className="block text-sm font-medium text-ink">
+              Username
+            </label>
+            <div className="mt-1.5 flex items-center rounded-lg border border-border bg-surface px-3.5 focus-within:border-accent focus-within:ring-2 focus-within:ring-blue-500/20">
+              <span className="text-sm font-medium text-muted">@</span>
+              <input
+                id="username"
+                type="text"
+                required
+                minLength={3}
+                maxLength={30}
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                className="w-full bg-transparent py-2.5 pl-1 text-sm text-ink outline-none"
+                placeholder="maria_santos"
+              />
+            </div>
+            <p className="mt-1 text-xs text-muted">
+              3–30 lowercase letters, numbers, or underscores.
+            </p>
           </div>
 
           <div>
@@ -113,7 +162,7 @@ export default function SignupPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="mt-1.5 w-full rounded-lg border border-border bg-surface px-3.5 py-2.5 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-blue-500/20"
-              placeholder="organizer@example.com"
+              placeholder="attendee@example.com"
             />
           </div>
 
@@ -126,10 +175,26 @@ export default function SignupPage() {
               type="password"
               required
               minLength={12}
+              maxLength={128}
               autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="mt-1.5 w-full rounded-lg border border-border bg-surface px-3.5 py-2.5 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-blue-500/20"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="inviteCode" className="block text-sm font-medium text-ink">
+              Have a Group Invite Code? <span className="text-muted">(optional)</span>
+            </label>
+            <input
+              id="inviteCode"
+              type="text"
+              maxLength={120}
+              value={inviteCode}
+              onChange={(e) => setInviteCode(e.target.value)}
+              className="mt-1.5 w-full rounded-lg border border-border bg-surface px-3.5 py-2.5 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-blue-500/20"
+              placeholder="Leave blank if joining later"
             />
           </div>
 
@@ -149,6 +214,15 @@ export default function SignupPage() {
           </Link>
         </p>
       </div>
+  );
+}
+
+export default function SignupPage() {
+  return (
+    <main className="flex min-h-screen items-center justify-center px-4 py-12">
+      <Suspense fallback={<div className="text-sm text-muted">Loading signup form...</div>}>
+        <SignupForm />
+      </Suspense>
     </main>
   );
 }

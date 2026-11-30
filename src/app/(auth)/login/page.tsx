@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 
 function LoginForm() {
@@ -18,6 +18,32 @@ function LoginForm() {
   );
   const [loading, setLoading] = useState(false);
 
+  useEffect(() => {
+    let active = true;
+    async function redirectIfSignedIn() {
+      try {
+        const supabase = createBrowserSupabaseClient();
+        const { data } = await supabase.auth.getUser();
+        if (active && data.user) {
+          router.replace("/dashboard");
+        }
+      } catch {
+        // Ignore when browser auth client is unconfigured
+      }
+    }
+    void redirectIfSignedIn();
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        void redirectIfSignedIn();
+      }
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => {
+      active = false;
+      window.removeEventListener("pageshow", onPageShow);
+    };
+  }, [router]);
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -32,7 +58,17 @@ function LoginForm() {
         setError(signInError.message);
         return;
       }
-      router.push("/dashboard");
+      try {
+        await supabase.rpc("link_verified_guest_tickets");
+      } catch {
+        // Non-blocking best-effort retroactive ticket link
+      }
+      const nextParam = searchParams.get("next");
+      const safeNext =
+        nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//")
+          ? nextParam
+          : "/dashboard";
+      router.replace(safeNext);
       router.refresh();
     } finally {
       setLoading(false);
@@ -40,15 +76,15 @@ function LoginForm() {
   }
 
   return (
-    <div className="w-full max-w-md rounded-xl border border-border bg-surface p-8 shadow-sm">
+    <div className="enrow-frost-card w-full max-w-md rounded-2xl p-8">
       <Link href="/" className="text-sm font-bold text-accent">
         EnRow — Verified Event Ticketing &amp; Fast Check-In
       </Link>
       <h1 className="mt-4 text-2xl font-bold tracking-tight text-ink">
-        Organizer sign in
+        Sign in to EnRow
       </h1>
       <p className="mt-1 text-sm text-muted">
-        Manage your events, attendee approvals, and gate passes.
+        Access your Ticket Wallet, hosted events, and profile.
       </p>
 
       {error && (
@@ -73,7 +109,7 @@ function LoginForm() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className="mt-1.5 w-full rounded-lg border border-border bg-surface px-3.5 py-2.5 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-blue-500/20"
-            placeholder="organizer@example.com"
+            placeholder="you@example.com"
           />
         </div>
 
@@ -107,7 +143,7 @@ function LoginForm() {
       </form>
 
       <p className="mt-6 text-center text-sm text-muted">
-        Need an organizer account?{" "}
+        New to EnRow?{" "}
         <Link href="/signup" className="font-semibold text-accent hover:underline">
           Create account
         </Link>

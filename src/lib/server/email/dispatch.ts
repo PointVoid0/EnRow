@@ -5,11 +5,13 @@ import { mintSignedQrPayload } from "@/lib/server/crypto/ticket-qr";
 import { sendEmail } from "@/lib/server/email/mailer";
 import {
   renderEventNoticeEmail,
+  renderGroupInviteEmail,
   renderPendingApprovalEmail,
   renderRecoveryLinkEmail,
   renderRejectedEmail,
   renderTicketIssuedEmail,
 } from "@/lib/server/email/templates";
+import { getPublicEnv } from "@/lib/env";
 import {
   buildTicketStatusUrl,
   createTicketStatusToken,
@@ -284,5 +286,32 @@ export async function dispatchBulkEventNotice(
         });
       }),
     );
+  }
+}
+
+export async function dispatchGroupInviteEmail(params: {
+  toEmail: string;
+  groupName: string;
+  invitedRole: string;
+}): Promise<void> {
+  const appUrl = getPublicEnv().NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
+  const signupUrl = `${appUrl}/signup?email=${encodeURIComponent(params.toEmail)}`;
+  const joinUrl = `${appUrl}/dashboard/groups`;
+  const rendered = renderGroupInviteEmail({
+    groupName: params.groupName,
+    invitedRole: params.invitedRole,
+    joinUrl,
+    signupUrl,
+  });
+
+  try {
+    await sendEmail({
+      to: params.toEmail,
+      subject: rendered.subject,
+      html: rendered.html,
+      text: rendered.text,
+    });
+  } catch (err) {
+    console.error("Failed to dispatch group invite email:", err);
   }
 }

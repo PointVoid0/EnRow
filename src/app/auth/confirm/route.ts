@@ -24,11 +24,27 @@ export async function GET(request: NextRequest) {
       token_hash: tokenHash,
     });
     if (!error) {
+      try {
+        await Promise.all([
+        supabase.rpc("link_verified_guest_tickets"),
+        supabase.rpc("link_verified_group_invites"),
+      ]);
+      } catch {
+        // Non-blocking retroactive guest ticket link
+      }
       return NextResponse.redirect(new URL(next, request.url));
     }
   } else if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
+      try {
+        await Promise.all([
+        supabase.rpc("link_verified_guest_tickets"),
+        supabase.rpc("link_verified_group_invites"),
+      ]);
+      } catch {
+        // Non-blocking retroactive guest ticket link
+      }
       return NextResponse.redirect(new URL(next, request.url));
     }
   }

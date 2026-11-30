@@ -34,15 +34,11 @@ vi.mock("@/lib/supabase/server", () => ({
         return {
           insert: () => ({ select: () => ({ single: mockEventsTable.insertSingle }) }),
           select: () => ({
-            eq: () => ({
-              eq: () => ({ maybeSingle: mockEventsTable.selectSingle }),
-            }),
+            eq: () => ({ maybeSingle: mockEventsTable.selectSingle }),
           }),
           update: () => ({
             eq: () => ({
-              eq: () => ({
-                select: () => ({ single: mockEventsTable.updateSingle }),
-              }),
+              select: () => ({ single: mockEventsTable.updateSingle }),
             }),
           }),
         };

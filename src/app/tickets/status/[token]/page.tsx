@@ -72,7 +72,7 @@ export default async function TicketStatusPage({
         <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-red-900">
           <h1 className="text-lg font-bold">This event has been cancelled</h1>
           <p className="mt-2 text-sm">
-            The organizer cancelled {resolved.event.title}. Tickets are no longer valid for entry.
+            The event host cancelled {resolved.event.title}. Tickets are no longer valid for entry.
           </p>
         </div>
       ) : resolved.status === "ISSUED" && resolved.qrPayload ? (
@@ -88,7 +88,7 @@ export default async function TicketStatusPage({
             <Clock className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
             <div>
               <h1 className="text-lg font-bold">
-                Registration received — awaiting organizer approval
+                Registration received — awaiting host approval
               </h1>
               <p className="mt-1.5 text-sm">
                 Your seat in <strong>{resolved.tierName}</strong> is reserved. Once approved, your scannable QR ticket will be emailed to you and displayed here.

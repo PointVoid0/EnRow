@@ -21,14 +21,16 @@ describe("Gate Scanner AudioFeedback", () => {
       connect: vi.fn(),
     });
 
-    const AudioContextSpy = vi.fn().mockImplementation(() => ({
-      state: "running",
-      currentTime: 0,
-      destination: {},
-      resume: resumeMock,
-      createOscillator: oscillatorMock,
-      createGain: gainMock,
-    }));
+    const AudioContextSpy = vi.fn(function () {
+      return {
+        state: "running",
+        currentTime: 0,
+        destination: {},
+        resume: resumeMock,
+        createOscillator: oscillatorMock,
+        createGain: gainMock,
+      };
+    });
 
     Object.defineProperty(window, "AudioContext", {
       value: AudioContextSpy,

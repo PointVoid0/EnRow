@@ -26,7 +26,7 @@ const serverOnlySchema = z
   .superRefine((val, ctx) => {
     if (val.EMAIL_TRANSPORT === "resend" && !val.RESEND_API_KEY) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         path: ["RESEND_API_KEY"],
         message: "RESEND_API_KEY is required when EMAIL_TRANSPORT is resend",
       });

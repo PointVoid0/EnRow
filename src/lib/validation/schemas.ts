@@ -17,7 +17,12 @@ const baseEventFields = {
     .max(80)
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug must use lowercase letters, numbers, and hyphens"),
   description: z.string().trim().max(4000).default(""),
-  visibility: z.enum(["PUBLIC", "UNLISTED"]).default("PUBLIC"),
+  visibility: z.enum(["PUBLIC", "UNLISTED", "GROUP_ONLY"]).default("PUBLIC"),
+  groupId: z.string().uuid().nullable().optional(),
+  bannerUrl: z
+    .union([z.string().trim().url().max(500), z.literal(""), z.null()])
+    .optional()
+    .transform((v) => (v === "" ? null : v)),
   requiresApproval: z.boolean().default(false),
   maxCapacity: z.number().int().positive().nullable().default(null),
   venueName: z.string().trim().min(2, "Venue name is required").max(160),
@@ -35,7 +40,7 @@ export const createEventSchema = z
   .superRefine((val, ctx) => {
     if (new Date(val.endsAt).getTime() <= new Date(val.startsAt).getTime()) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         path: ["endsAt"],
         message: "Event end time must be after start time",
       });
@@ -44,9 +49,16 @@ export const createEventSchema = z
     const hasLng = val.venueLng !== undefined && val.venueLng !== null;
     if (hasLat !== hasLng) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         path: ["venueLat"],
         message: "Both latitude and longitude are required when pinning a venue",
+      });
+    }
+    if (val.visibility === "GROUP_ONLY" && !val.groupId) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["visibility"],
+        message: "Group-only events must belong to a Group",
       });
     }
   });
@@ -56,6 +68,7 @@ export const updateEventSchema = z
     title: baseEventFields.title.optional(),
     description: baseEventFields.description.optional(),
     visibility: baseEventFields.visibility.optional(),
+    bannerUrl: baseEventFields.bannerUrl,
     requiresApproval: baseEventFields.requiresApproval.optional(),
     maxCapacity: baseEventFields.maxCapacity.optional(),
     venueName: baseEventFields.venueName.optional(),
@@ -71,7 +84,7 @@ export const updateEventSchema = z
     if (val.startsAt && val.endsAt) {
       if (new Date(val.endsAt).getTime() <= new Date(val.startsAt).getTime()) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: "custom",
           path: ["endsAt"],
           message: "Event end time must be after start time",
         });
@@ -81,7 +94,7 @@ export const updateEventSchema = z
     const hasLng = val.venueLng !== undefined && val.venueLng !== null;
     if (hasLat !== hasLng) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         path: ["venueLat"],
         message: "Both latitude and longitude are required when pinning a venue",
       });
@@ -99,9 +112,7 @@ export const guestRegisterSchema = z.object({
   attendeeOrg: z.string().trim().max(120).default(""),
   attendeePhone: z.string().trim().min(7, "Contact number is required").max(30),
   ra10173Consent: z.literal(true, {
-    errorMap: () => ({
-      message: "Philippine Data Privacy Act (RA 10173) consent is required",
-    }),
+    error: "Philippine Data Privacy Act (RA 10173) consent is required",
   }),
   website: z.string().max(0).optional(), // Honeypot field
 });
@@ -120,7 +131,7 @@ export const createGatePassSchema = z
   .superRefine((val, ctx) => {
     if (new Date(val.validUntil).getTime() <= new Date(val.validFrom).getTime()) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         path: ["validUntil"],
         message: "Gate pass expiry must be after start time",
       });
@@ -158,4 +169,131 @@ export const adminTicketActionSchema = z.object({
 
 export const adminRejectSchema = z.object({
   reason: z.string().trim().max(300).optional(),
+});
+
+export const usernameSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(
+    /^[a-z0-9_]{3,30}$/,
+    "Username must be 3 to 30 lowercase letters, numbers, or underscores",
+  );
+
+export const signupSchema = z.object({
+  fullName: z.string().trim().min(2, "Full name is required").max(120),
+  username: usernameSchema,
+  email: z.string().trim().toLowerCase().email("Valid email address is required").max(255),
+  password: z
+    .string()
+    .min(12, "Password must be at least 12 characters")
+    .max(128, "Password must be at most 128 characters"),
+  inviteCode: z
+    .string()
+    .trim()
+    .max(120)
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : undefined)),
+});
+
+export const groupSlugSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .min(3, "Group slug must be at least 3 characters")
+  .max(80)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug must use lowercase letters, numbers, and hyphens");
+
+export const joinCodeSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^GRP-[A-Z0-9]{4}-[A-Z0-9]{4}$/, "Join code must match GRP-XXXX-XXXX");
+
+export const verifyOtpSchema = z.object({
+  email: z.string().trim().toLowerCase().email("Valid email address is required").max(255),
+  token: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "Verification code must be 6 digits"),
+  inviteCode: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z.string().trim().max(120).optional(),
+  ),
+});
+
+export const resendOtpSchema = z.object({
+  email: z.string().trim().toLowerCase().email("Valid email address is required").max(255),
+});
+
+export const updateProfileSchema = z.object({
+  fullName: z.string().trim().min(2, "Full name is required").max(120),
+  username: usernameSchema,
+  avatarUrl: z
+    .union([z.string().trim().url().max(500), z.literal(""), z.null()])
+    .optional()
+    .transform((v) => (v === "" || v === undefined ? null : v)),
+  showEventsAttended: z.boolean(),
+  showGroupsJoined: z.boolean(),
+});
+
+export const createGroupSchema = z.object({
+  name: z.string().trim().min(2, "Group name is required").max(120),
+  slug: groupSlugSchema,
+  description: z.string().trim().max(2000).default(""),
+  avatarUrl: z
+    .union([z.string().trim().url().max(500), z.literal(""), z.null()])
+    .optional()
+    .transform((v) => (v === "" || v === undefined ? null : v)),
+  maxMembers: z.number().int().positive().max(10000).nullable().default(null),
+  joinMode: z.enum(["INSTANT", "APPROVAL_REQUIRED"]).default("APPROVAL_REQUIRED"),
+});
+
+export const updateGroupSchema = z.object({
+  name: z.string().trim().min(2, "Group name is required").max(120).optional(),
+  description: z.string().trim().max(2000).optional(),
+  avatarUrl: z
+    .union([z.string().trim().url().max(500), z.literal(""), z.null()])
+    .optional()
+    .transform((v) => (v === "" ? null : v)),
+  maxMembers: z.number().int().positive().max(10000).nullable().optional(),
+  joinMode: z.enum(["INSTANT", "APPROVAL_REQUIRED"]).optional(),
+  rotateJoinCode: z.boolean().optional(),
+});
+
+export const createGroupInviteSchema = z.discriminatedUnion("mode", [
+  z.object({
+    mode: z.literal("username"),
+    username: z
+      .string()
+      .trim()
+      .transform((v) => v.replace(/^@/, "").toLowerCase())
+      .pipe(usernameSchema),
+    invitedRole: z.enum(["ADMIN", "STAFF", "MEMBER"]).default("MEMBER"),
+  }),
+  z.object({
+    mode: z.literal("email"),
+    email: z.string().trim().toLowerCase().email("Valid email address is required").max(255),
+    invitedRole: z.enum(["ADMIN", "STAFF", "MEMBER"]).default("MEMBER"),
+  }),
+]);
+
+export const updateGroupMemberRoleSchema = z.object({
+  role: z.enum(["ADMIN", "STAFF", "MEMBER"]),
+});
+
+export const transferOwnershipSchema = z.object({
+  newOwnerId: z.string().uuid(),
+});
+
+export const joinByCodeSchema = z.object({
+  joinCode: joinCodeSchema,
+});
+
+export const addEventScannerSchema = z.object({
+  username: z
+    .string()
+    .trim()
+    .transform((v) => v.replace(/^@/, "").toLowerCase())
+    .pipe(usernameSchema),
 });

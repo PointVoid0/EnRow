@@ -1,4 +1,6 @@
 import { after, NextResponse } from "next/server";
+import { hasEventManagementAccess } from "@/lib/server/auth/host-auth";
+import { isOwnedPublicMediaUrl } from "@/lib/server/uploads/url-guard";
 import { z } from "zod";
 import { dispatchBulkEventNotice } from "@/lib/server/email/dispatch";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -44,7 +46,7 @@ export async function PATCH(
   const parsed = updateEventSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: "Validation failed", details: parsed.error.flatten() },
+      { error: "Validation failed", details: z.flattenError(parsed.error) },
       { status: 400 },
     );
   }
@@ -53,14 +55,38 @@ export async function PATCH(
     .from("events")
     .select("*")
     .eq("id", eventId)
-    .eq("host_id", user.id)
     .maybeSingle();
 
   if (existingErr || !existing) {
     return NextResponse.json({ error: "Event not found" }, { status: 404 });
   }
 
+  if (!(await hasEventManagementAccess(supabase, user.id, existing))) {
+    return NextResponse.json(
+      { error: "Only the event host or a group Owner/Admin can update this event" },
+      { status: 403 },
+    );
+  }
+
   const input = parsed.data;
+  if (input.visibility === "GROUP_ONLY" && !existing.group_id) {
+    return NextResponse.json(
+      { error: "Group-only visibility requires a group-hosted event." },
+      { status: 400 },
+    );
+  }
+
+  if (
+    input.bannerUrl &&
+    input.bannerUrl !== existing.banner_url &&
+    !isOwnedPublicMediaUrl(input.bannerUrl, "event-banners", user.id)
+  ) {
+    return NextResponse.json(
+      { error: "Banner URL must point to an image uploaded by your account." },
+      { status: 400 },
+    );
+  }
+
   const nextStartsAt = input.startsAt ?? existing.starts_at;
   const nextEndsAt = input.endsAt ?? existing.ends_at;
   if (new Date(nextEndsAt).getTime() <= new Date(nextStartsAt).getTime()) {
@@ -82,6 +108,7 @@ export async function PATCH(
       ...(input.title !== undefined ? { title: input.title } : {}),
       ...(input.description !== undefined ? { description: input.description } : {}),
       ...(input.visibility !== undefined ? { visibility: input.visibility } : {}),
+      ...(input.bannerUrl !== undefined ? { banner_url: input.bannerUrl } : {}),
       ...(input.requiresApproval !== undefined
         ? { requires_approval: input.requiresApproval }
         : {}),
@@ -96,7 +123,6 @@ export async function PATCH(
       updated_at: new Date().toISOString(),
     })
     .eq("id", eventId)
-    .eq("host_id", user.id)
     .select()
     .single();
 

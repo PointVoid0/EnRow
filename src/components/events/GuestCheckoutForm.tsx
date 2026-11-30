@@ -1,6 +1,7 @@
 "use client";
 
 import { CheckCircle2, MailCheck } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 
@@ -15,10 +16,18 @@ export function GuestCheckoutForm({
   eventId,
   tiers,
   requiresApproval,
+  lockedEmail,
+  initialFullName,
+  initialEmail,
+  isSignedIn = false,
 }: {
   eventId: string;
   tiers: PublicTierOption[];
   requiresApproval: boolean;
+  lockedEmail?: string | null;
+  initialFullName?: string | null;
+  initialEmail?: string | null;
+  isSignedIn?: boolean;
 }) {
   const firstAvailable =
     tiers.find((t) => t.remaining_seats === null || t.remaining_seats > 0)?.tier_id ??
@@ -26,8 +35,8 @@ export function GuestCheckoutForm({
     "";
 
   const [tierId, setTierId] = useState(firstAvailable);
-  const [attendeeName, setAttendeeName] = useState("");
-  const [attendeeEmail, setAttendeeEmail] = useState("");
+  const [attendeeName, setAttendeeName] = useState(initialFullName ?? "");
+  const [attendeeEmail, setAttendeeEmail] = useState(lockedEmail ?? initialEmail ?? "");
   const [attendeeOrg, setAttendeeOrg] = useState("");
   const [attendeePhone, setAttendeePhone] = useState("");
   const [ra10173Consent, setRa10173Consent] = useState(false);
@@ -88,6 +97,16 @@ export function GuestCheckoutForm({
             <p className="mt-3 text-xs text-emerald-800">
               Can&apos;t find it after a minute? Check your spam folder or use the ticket recovery button below.
             </p>
+            {isSignedIn && (
+              <div className="mt-4">
+                <Link
+                  href="/dashboard?tab=wallet"
+                  className="enrow-pressable inline-flex items-center rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-hover"
+                >
+                  Open Ticket Wallet
+                </Link>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -98,7 +117,7 @@ export function GuestCheckoutForm({
     <form onSubmit={handleSubmit} className="space-y-4">
       {requiresApproval && (
         <div className="rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs font-medium text-blue-900">
-          Host approval required: your seat is held while the organizer reviews your registration.
+          Host approval required: your seat is held while the event host reviews your registration.
         </div>
       )}
 
@@ -177,11 +196,23 @@ export function GuestCheckoutForm({
           type="email"
           required
           maxLength={160}
-          value={attendeeEmail}
-          onChange={(e) => setAttendeeEmail(e.target.value)}
+          readOnly={Boolean(lockedEmail)}
+          value={lockedEmail ?? attendeeEmail}
+          onChange={(e) => {
+            if (!lockedEmail) {
+              setAttendeeEmail(e.target.value);
+            }
+          }}
           placeholder="maria@example.com"
-          className="mt-1.5 w-full rounded-lg border border-border bg-surface px-3.5 py-2.5 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-blue-500/20"
+          className={`mt-1.5 w-full rounded-lg border border-border px-3.5 py-2.5 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-blue-500/20 ${
+            lockedEmail ? "bg-subtle text-muted" : "bg-surface"
+          }`}
         />
+        {lockedEmail && (
+          <p className="mt-1 text-xs text-muted">
+            Locked to your signed-in member email for this group-only event.
+          </p>
+        )}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">

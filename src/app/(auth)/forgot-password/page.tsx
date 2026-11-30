@@ -1,14 +1,29 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 
+const RESET_REQUESTED_KEY = "enrow_reset_requested";
+
 export default function ForgotPasswordPage() {
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    try {
+      if (window.sessionStorage.getItem(RESET_REQUESTED_KEY) === "1") {
+        window.sessionStorage.removeItem(RESET_REQUESTED_KEY);
+        router.replace("/");
+      }
+    } catch {
+      // Ignore storage access failures
+    }
+  }, [router]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -24,6 +39,11 @@ export default function ForgotPasswordPage() {
         setError(resetError.message);
         return;
       }
+      try {
+        window.sessionStorage.setItem(RESET_REQUESTED_KEY, "1");
+      } catch {
+        // Ignore storage errors
+      }
       setSent(true);
     } finally {
       setLoading(false);
@@ -37,10 +57,10 @@ export default function ForgotPasswordPage() {
           EnRow — Verified Event Ticketing &amp; Fast Check-In
         </Link>
         <h1 className="mt-4 text-2xl font-bold tracking-tight text-ink">
-          Reset organizer password
+          Reset password
         </h1>
         <p className="mt-1 text-sm text-muted">
-          Enter your organizer email to receive a password reset link.
+          Enter your account email to receive a password reset link.
         </p>
 
         {error && (
@@ -57,7 +77,7 @@ export default function ForgotPasswordPage() {
             role="status"
             className="mt-6 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
           >
-            Check your email — if an organizer account matches that address, we sent a password reset link.
+            Check your email — if an account matches that address, we sent a password reset link.
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
@@ -72,7 +92,7 @@ export default function ForgotPasswordPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="mt-1.5 w-full rounded-lg border border-border bg-surface px-3.5 py-2.5 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-blue-500/20"
-                placeholder="organizer@example.com"
+                placeholder="you@example.com"
               />
             </div>
 

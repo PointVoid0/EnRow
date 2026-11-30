@@ -1,10 +1,15 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { scannerStartMock, scannerStopMock, playAudioMock } = vi.hoisted(() => ({
+const { scannerStartMock, scannerStopMock, playAudioMock, pushMock } = vi.hoisted(() => ({
   scannerStartMock: vi.fn().mockResolvedValue(undefined),
   scannerStopMock: vi.fn().mockResolvedValue(undefined),
   playAudioMock: vi.fn(),
+  pushMock: vi.fn(),
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: pushMock }),
 }));
 
 vi.mock("html5-qrcode", () => ({
@@ -30,6 +35,7 @@ describe("Mobile Gate Scanner UI (3-State, Debounce & Code Fallback)", () => {
     scannerStartMock.mockReset().mockResolvedValue(undefined);
     scannerStopMock.mockReset().mockResolvedValue(undefined);
     playAudioMock.mockClear();
+    pushMock.mockReset();
   });
 
   it("renders Green, Yellow, and Red states and submits fallback ticketCode mode", async () => {
@@ -273,5 +279,29 @@ describe("Mobile Gate Scanner UI (3-State, Debounce & Code Fallback)", () => {
       expect(screen.getByText(/scanner session expired or revoked/i)).toBeInTheDocument();
     });
     expect(screen.getByText(/gate pass has been revoked or expired/i)).toBeInTheDocument();
+  });
+
+  it("stops active camera stream and navigates to backHref when tapping Back (QA-P1-001)", async () => {
+    render(
+      <GateScannerClient
+        eventId={eventId}
+        eventTitle="Metro Campus Tech Summit 2026"
+        initialCheckedIn={1}
+        totalIssued={10}
+        actorLabel="Alex Rivera"
+        backHref={`/dashboard/events/${eventId}`}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /start camera/i }));
+    await waitFor(() => {
+      expect(scannerStartMock).toHaveBeenCalledTimes(1);
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /back/i }));
+    await waitFor(() => {
+      expect(scannerStopMock).toHaveBeenCalled();
+      expect(pushMock).toHaveBeenCalledWith(`/dashboard/events/${eventId}`);
+    });
   });
 });

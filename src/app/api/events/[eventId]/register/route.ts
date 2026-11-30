@@ -33,7 +33,8 @@ interface ReserveRpcResult {
     | "SOLD_OUT"
     | "REGISTRATION_CLOSED"
     | "EVENT_NOT_FOUND"
-    | "TIER_NOT_FOUND";
+    | "TIER_NOT_FOUND"
+    | "GROUP_MEMBERS_ONLY";
   ticket_id?: string;
   ticket_code?: string;
   status?: string;
@@ -86,7 +87,7 @@ export async function POST(
     }
 
     return NextResponse.json(
-      { error: "Validation failed", details: parsed.error.flatten() },
+      { error: "Validation failed", details: z.flattenError(parsed.error) },
       { status: 400 },
     );
   }
@@ -96,18 +97,35 @@ export async function POST(
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const matchingUserId =
-    user?.email && user.email.toLowerCase() === input.attendeeEmail.trim().toLowerCase()
-      ? user.id
-      : undefined;
 
   const admin = createAdminSupabaseClient();
+  const { data: eventRow } = await admin
+    .from("events")
+    .select("id, visibility, group_id")
+    .eq("id", eventId)
+    .maybeSingle();
+
+  const isGroupOnly = eventRow?.visibility === "GROUP_ONLY";
+  if (isGroupOnly && (!user || !user.email)) {
+    return NextResponse.json(
+      { error: "Sign in with a group member account to register for this event." },
+      { status: 401 },
+    );
+  }
+
+  const effectiveEmail = isGroupOnly ? user!.email!.trim().toLowerCase() : input.attendeeEmail;
+  const matchingUserId =
+    isGroupOnly ||
+    (user?.email && user.email.toLowerCase() === input.attendeeEmail.trim().toLowerCase())
+      ? user?.id
+      : undefined;
+
   const { data: rpcRaw, error: rpcErr } = await admin.rpc("reserve_ticket_seat", {
     p_event_id: eventId,
     p_tier_id: input.tierId,
     p_ticket_code: generateTicketCode(),
     p_attendee_name: input.attendeeName,
-    p_attendee_email: input.attendeeEmail,
+    p_attendee_email: effectiveEmail,
     p_attendee_org: input.attendeeOrg,
     p_attendee_phone: input.attendeePhone,
     p_ra10173_consent_at: new Date().toISOString(),
@@ -125,6 +143,13 @@ export async function POST(
 
   if (result.outcome === "EVENT_NOT_FOUND" || result.outcome === "TIER_NOT_FOUND") {
     return NextResponse.json({ error: "Event or ticket tier not found" }, { status: 404 });
+  }
+
+  if (result.outcome === "GROUP_MEMBERS_ONLY") {
+    return NextResponse.json(
+      { error: "Only members of the hosting group can register for this event." },
+      { status: 403 },
+    );
   }
 
   if (result.outcome === "REGISTRATION_CLOSED") {
@@ -157,6 +182,17 @@ export async function POST(
   if (result.outcome === "DUPLICATE_EMAIL" && result.existing_ticket_id) {
     const existingTicketId = result.existing_ticket_id;
     after(async () => {
+      if (matchingUserId) {
+        try {
+          await admin
+            .from("tickets")
+            .update({ user_id: matchingUserId })
+            .eq("id", existingTicketId)
+            .is("user_id", null);
+        } catch {
+          // Best-effort ticket link when verified user registers again.
+        }
+      }
       const cooledDown = await hasRecentRecoveryToken(existingTicketId);
       if (!cooledDown) {
         const rawToken = await createTicketStatusToken(existingTicketId, "RECOVERY");

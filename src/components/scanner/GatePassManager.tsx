@@ -111,7 +111,7 @@ export function GatePassManager({
       >
         <h2 className="text-lg font-bold text-ink">Generate Gate Pass</h2>
         <p className="text-sm text-muted">
-          Issue a revocable time-bound link + 6-digit PIN so volunteers can scan tickets without your organizer password.
+          Issue a revocable time-bound link + 6-digit PIN so volunteers can scan tickets without your account password.
         </p>
 
         <div className="grid gap-4 sm:grid-cols-3">

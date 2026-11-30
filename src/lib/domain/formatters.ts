@@ -68,6 +68,10 @@ export function buildOsmMapUrl(lat: number, lng: number): string {
   return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=17/${lat}/${lng}`;
 }
 
+export function isTimestampInPast(iso: string): boolean {
+  return new Date(iso).getTime() <= Date.now();
+}
+
 const FORMULA_PREFIX_REGEX = /^[=+\-@\t\r]/;
 
 export function sanitizeCsvCell(value: string | null | undefined): string {

@@ -34,7 +34,7 @@ export async function authorizeScannerForEvent(
   if (user) {
     const { data: eventRow } = await admin
       .from("events")
-      .select("id, host_id")
+      .select("id, host_id, group_id")
       .eq("id", activeEventId)
       .maybeSingle();
 
@@ -42,7 +42,7 @@ export async function authorizeScannerForEvent(
       return { ok: false, status: 403, reason: "Event not found or access denied" };
     }
 
-    if (eventRow.host_id === user.id) {
+    if (!eventRow.group_id && eventRow.host_id === user.id) {
       const { data: profile } = await admin
         .from("profiles")
         .select("full_name")
@@ -55,6 +55,30 @@ export async function authorizeScannerForEvent(
         actorLabel: profile?.full_name ?? user.email ?? "Event Host",
         role: "HOST",
       };
+    }
+
+    if (eventRow.group_id) {
+      const { data: member } = await admin
+        .from("group_members")
+        .select("role")
+        .eq("group_id", eventRow.group_id)
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      if (member && (member.role === "OWNER" || member.role === "ADMIN" || member.role === "STAFF")) {
+        const { data: profile } = await admin
+          .from("profiles")
+          .select("full_name")
+          .eq("id", user.id)
+          .maybeSingle();
+
+        return {
+          ok: true,
+          actorUserId: user.id,
+          actorLabel: profile?.full_name ?? user.email ?? "Event Staff",
+          role: member.role === "STAFF" ? "SCANNER" : "HOST",
+        };
+      }
     }
 
     const { data: scannerGrant } = await admin

@@ -32,7 +32,7 @@ export async function POST(
   const parsed = adminTicketActionSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: "Audit reason is required", details: parsed.error.flatten() },
+      { error: "Audit reason is required", details: z.flattenError(parsed.error) },
       { status: 400 },
     );
   }

@@ -5,11 +5,13 @@ const { resendSendMock } = vi.hoisted(() => ({
 }));
 
 vi.mock("resend", () => ({
-  Resend: vi.fn().mockImplementation(() => ({
-    emails: {
-      send: resendSendMock,
-    },
-  })),
+  Resend: vi.fn(function () {
+    return {
+      emails: {
+        send: resendSendMock,
+      },
+    };
+  }),
 }));
 
 vi.mock("@/lib/env.server", () => ({
