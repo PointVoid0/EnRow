@@ -129,3 +129,17 @@ export function formatAttendeesCsv(rows: AttendeeExportRow[]): string {
 
   return [header, ...body].join("\r\n");
 }
+
+export function formatPesoFromCentavos(centavos: number): string {
+  const safe = Number.isFinite(centavos) ? Math.max(0, Math.round(centavos)) : 0;
+  const pesos = safe / 100;
+  const hasDecimals = safe % 100 !== 0;
+  return `₱${pesos.toLocaleString("en-PH", {
+    minimumFractionDigits: hasDecimals ? 2 : 0,
+    maximumFractionDigits: hasDecimals ? 2 : 0,
+  })}`;
+}
+
+export function normalizePaymentReference(raw: string): string {
+  return raw.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+}

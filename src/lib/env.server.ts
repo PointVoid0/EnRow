@@ -22,6 +22,14 @@ const serverOnlySchema = z
       .optional()
       .transform((val) => (val && val.trim().length > 0 ? val.trim() : undefined)),
     EMAIL_FROM: z.string().trim().min(3).default("EnRow <tickets@enrow.local>"),
+    CRON_SECRET: z
+      .string()
+      .optional()
+      .transform((val) => (val && val.trim().length > 0 ? val.trim() : undefined)),
+    PAYMENT_PROOF_RETENTION_DAYS: z.preprocess(
+      (val) => (typeof val === "string" && val.trim() === "" ? undefined : val),
+      z.coerce.number().int().min(30).max(60).default(45),
+    ),
   })
   .superRefine((val, ctx) => {
     if (val.EMAIL_TRANSPORT === "resend" && !val.RESEND_API_KEY) {
