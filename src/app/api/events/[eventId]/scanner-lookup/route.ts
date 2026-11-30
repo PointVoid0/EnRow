@@ -24,7 +24,7 @@ export async function GET(
 
   const { searchParams } = new URL(request.url);
   const rawQuery = (searchParams.get("q") ?? "").trim();
-  const safeQuery = rawQuery.replace(/[,()%*_\\]/g, "").slice(0, 80);
+  const safeQuery = rawQuery.replace(/[,()%*_\\"']/g, "").trim().slice(0, 80);
 
   if (safeQuery.length < 2) {
     return NextResponse.json({ results: [] }, { status: 200 });

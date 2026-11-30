@@ -78,25 +78,18 @@ export function verifyGateSessionCookie(cookieValue: string): GateSessionPayload
     return null;
   }
 
-  let providedDigest: Buffer;
-  try {
-    providedDigest = Buffer.from(sig, "base64url");
-  } catch {
-    return null;
-  }
-  if (providedDigest.length !== 32) {
-    return null;
-  }
-
   const { GATE_SESSION_SECRET } = getServerEnv();
-  const expectedDigest = crypto
+  const expectedSig = crypto
     .createHmac("sha256", GATE_SESSION_SECRET)
     .update(body)
-    .digest();
+    .digest("base64url");
+
+  const providedBuf = Buffer.from(sig, "utf8");
+  const expectedBuf = Buffer.from(expectedSig, "utf8");
 
   if (
-    expectedDigest.length !== providedDigest.length ||
-    !crypto.timingSafeEqual(expectedDigest, providedDigest)
+    expectedBuf.length !== providedBuf.length ||
+    !crypto.timingSafeEqual(expectedBuf, providedBuf)
   ) {
     return null;
   }

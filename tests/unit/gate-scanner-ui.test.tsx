@@ -245,4 +245,33 @@ describe("Mobile Gate Scanner UI (3-State, Debounce & Code Fallback)", () => {
       expect(screen.getByText(/event closed or cancelled/i)).toBeInTheDocument();
     });
   });
+
+  it("shows scanner session expired headline instead of invalid ticket on 403 revoked gate pass", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(JSON.stringify({ error: "Gate pass has been revoked or expired" }), {
+        status: 403,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+
+    render(
+      <GateScannerClient
+        eventId={eventId}
+        eventTitle="Metro Campus Tech Summit 2026"
+        initialCheckedIn={0}
+        totalIssued={10}
+        actorLabel="Gate 1 - Maria"
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText(/fallback ticket code/i), {
+      target: { value: "ENR-AAA1-BBB3" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /verify code/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/scanner session expired or revoked/i)).toBeInTheDocument();
+    });
+    expect(screen.getByText(/gate pass has been revoked or expired/i)).toBeInTheDocument();
+  });
 });

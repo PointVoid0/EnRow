@@ -97,13 +97,20 @@ export default async function PublicEventPage({
                 >
                   {eventRow.status.replace("_", " ")}
                 </Badge>
-                {availability?.remaining_seats !== null &&
+                {isSoldOut ? (
+                  <Badge tone="amber" className="font-mono tabular-nums">
+                    <Users className="h-3 w-3" />
+                    Sold out
+                  </Badge>
+                ) : (
+                  availability?.remaining_seats !== null &&
                   availability?.remaining_seats !== undefined && (
                     <Badge tone="blue" className="font-mono tabular-nums">
                       <Users className="h-3 w-3" />
                       {availability.remaining_seats} seats left
                     </Badge>
-                  )}
+                  )
+                )}
               </div>
 
               <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-ink">

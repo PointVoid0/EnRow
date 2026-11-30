@@ -17,6 +17,7 @@ import { formatSingleTimestamp } from "@/lib/domain/formatters";
 interface ScanResult {
   state: ScannerState;
   code: string;
+  detail?: string;
   ticket?: {
     id: string;
     ticket_code: string;
@@ -42,6 +43,8 @@ const DEBOUNCE_WINDOW_MS = 2500;
 
 function formatRedHeadline(code: string): string {
   switch (code) {
+    case "SCANNER_UNAUTHORIZED":
+      return "SCANNER SESSION EXPIRED OR REVOKED";
     case "WRONG_EVENT":
       return "WRONG EVENT — REJECTED";
     case "EVENT_NOT_OPEN_FOR_CHECKIN":
@@ -107,9 +110,11 @@ export function GateScannerClient({
 
         const json = (await res.json()) as ScanResult & { error?: string };
         if (!res.ok) {
+          const isAuthFailure = res.status === 401 || res.status === 403;
           const failure: ScanResult = {
             state: "RED",
-            code: json.error ?? "UNAUTHORIZED",
+            code: isAuthFailure ? "SCANNER_UNAUTHORIZED" : (json.error ?? "UNAUTHORIZED"),
+            detail: isAuthFailure ? json.error : undefined,
           };
           setScanResult(failure);
           playScannerTone("RED");
@@ -334,7 +339,9 @@ export function GateScannerClient({
                     )}
                   </div>
                 ) : (
-                  <p className="mt-1 font-mono text-xs opacity-90">{scanResult.code}</p>
+                  <p className="mt-1 font-mono text-xs opacity-90">
+                    {scanResult.detail ?? scanResult.code}
+                  </p>
                 )}
               </div>
             </div>

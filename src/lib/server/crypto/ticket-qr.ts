@@ -60,17 +60,7 @@ export function verifySignedQrPayload(params: {
     return { ok: false, reason: "WRONG_EVENT" };
   }
 
-  let providedDigest: Buffer;
-  try {
-    providedDigest = Buffer.from(rawSig, "base64url");
-  } catch {
-    return { ok: false, reason: "MALFORMED" };
-  }
-
-  if (providedDigest.length !== 32) {
-    return { ok: false, reason: "MALFORMED" };
-  }
-
+  const providedBuf = Buffer.from(rawSig, "utf8");
   const signingInput = `v1.${eventParsed.data}.${ticketParsed.data}`;
   const { TICKET_HMAC_SECRET_V1, TICKET_HMAC_SECRET_PREV } = getServerEnv();
   const secrets = [TICKET_HMAC_SECRET_V1, TICKET_HMAC_SECRET_PREV].filter(
@@ -78,10 +68,11 @@ export function verifySignedQrPayload(params: {
   );
 
   for (const secret of secrets) {
-    const expectedDigest = computeHmacSignature(signingInput, secret);
+    const expectedSig = computeHmacSignature(signingInput, secret).toString("base64url");
+    const expectedBuf = Buffer.from(expectedSig, "utf8");
     if (
-      expectedDigest.length === providedDigest.length &&
-      crypto.timingSafeEqual(expectedDigest, providedDigest)
+      expectedBuf.length === providedBuf.length &&
+      crypto.timingSafeEqual(expectedBuf, providedBuf)
     ) {
       return {
         ok: true,
