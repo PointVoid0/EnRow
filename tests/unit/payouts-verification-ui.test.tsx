@@ -135,7 +135,7 @@ describe("Phase 2C Organizer Payout Settings, Paid Tiers & Expected-Price Verifi
       target: { value: "25" },
     });
     fireEvent.change(screen.getByLabelText(/tier 1 price/i), {
-      target: { value: "250" },
+      target: { value: "250.05" },
     });
 
     fireEvent.click(screen.getByRole("button", { name: /create draft event/i }));
@@ -149,7 +149,7 @@ describe("Phase 2C Organizer Payout Settings, Paid Tiers & Expected-Price Verifi
 
     const sentBody = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
     expect(sentBody.seatHoldMinutes).toBe(25);
-    expect(sentBody.tiers[0].priceCentavos).toBe(25000);
+    expect(sentBody.tiers[0].priceCentavos).toBe(25005);
   });
 
   it("AttendeeCommandCenter filters Pending Verification, opens Expected-Price Verify Receipt modal, and approves", async () => {
@@ -161,6 +161,13 @@ describe("Phase 2C Organizer Payout Settings, Paid Tiers & Expected-Price Verifi
             expectedAmountCentavos: 25000,
             paymentRefNormalized: "GC123456",
             signedUrl: "https://storage.example.local/signed-receipt",
+            payoutChannel: {
+              id: "66666666-6666-4666-8666-666666666661",
+              provider: "GCASH",
+              label: "Council GCash",
+              accountName: "Sample CS Council",
+              accountNumber: "0917 000 0000",
+            },
           }),
           { status: 200, headers: { "Content-Type": "application/json" } },
         ),
@@ -223,6 +230,7 @@ describe("Phase 2C Organizer Payout Settings, Paid Tiers & Expected-Price Verifi
     });
     expect(screen.getByText("₱250")).toBeInTheDocument();
     expect(screen.getAllByText("GC123456").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/Council GCash/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /approve & issue qr/i }));
 

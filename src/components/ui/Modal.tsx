@@ -35,7 +35,7 @@ export function Modal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="enrow-modal-panel w-full max-w-md rounded-xl border border-border bg-surface p-6 shadow-xl">
+      <div className="enrow-modal-panel max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-border bg-surface p-6 shadow-xl">
         <div className="flex items-start justify-between gap-4">
           <h2 id="enrow-modal-title" className="text-lg font-bold text-ink">
             {title}

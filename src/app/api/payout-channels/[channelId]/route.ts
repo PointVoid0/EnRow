@@ -242,25 +242,27 @@ export async function DELETE(
   }
 
   const existing = owned.channel;
-  if (existing.is_active) {
-    const otherExists = await hasOtherActiveChannel(existing, admin);
-    if (!otherExists) {
-      const livePaid = await hasLivePaidEventsOrHolds(
+  if (!existing.is_active) {
+    return NextResponse.json({ channel: existing });
+  }
+
+  const otherExists = await hasOtherActiveChannel(existing, admin);
+  if (!otherExists) {
+    const livePaid = await hasLivePaidEventsOrHolds(
+      {
+        hostId: existing.owner_user_id ?? user.id,
+        groupId: existing.group_id,
+      },
+      admin,
+    );
+    if (livePaid) {
+      return NextResponse.json(
         {
-          hostId: existing.owner_user_id ?? user.id,
-          groupId: existing.group_id,
+          error:
+            "Cannot deactivate the last active payout channel while a published paid event or pending paid ticket exists",
         },
-        admin,
+        { status: 409 },
       );
-      if (livePaid) {
-        return NextResponse.json(
-          {
-            error:
-              "Cannot deactivate the last active payout channel while a published paid event or pending paid ticket exists",
-          },
-          { status: 409 },
-        );
-      }
     }
   }
 

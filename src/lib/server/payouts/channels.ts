@@ -119,11 +119,12 @@ export async function hasLivePaidEventsOrHolds(
   }
 
   const allLiveIds = events.map((e) => e.id);
+  const nowIso = new Date().toISOString();
   const { data: activeHolds } = await admin
     .from("tickets")
     .select("id")
     .in("event_id", allLiveIds)
-    .in("status", ["PENDING_PAYMENT", "PENDING_VERIFICATION"])
+    .or(`status.eq.PENDING_VERIFICATION,and(status.eq.PENDING_PAYMENT,hold_expires_at.gt.${nowIso})`)
     .limit(1);
 
   return Boolean(activeHolds && activeHolds.length > 0);

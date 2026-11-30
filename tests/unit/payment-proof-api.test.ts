@@ -224,6 +224,21 @@ describe("Phase 2C Paid Checkout, Proof Upload, Signed URL & Approve APIs", () =
     expect(dupRes.status).toBe(409);
     expect(mockStorageRemove).toHaveBeenCalledWith([`${EVT_ID}/${TKT_ID}/orphan.webp`]);
 
+    // Concurrent status transition (INVALID_STATUS) maps cleanly to 409 and deletes orphan
+    mockUploadProof.mockResolvedValueOnce({ path: `${EVT_ID}/${TKT_ID}/race.webp` });
+    mockAdminRpc.mockResolvedValueOnce({
+      data: { outcome: "INVALID_STATUS" },
+      error: null,
+    });
+    const raceRes = await submitProofPost(
+      new Request("http://localhost:3000/api/tickets/payment-proof", {
+        method: "POST",
+        body: buildProofForm({ statusToken: "valid-guest-status-token-123456" }),
+      }),
+    );
+    expect(raceRes.status).toBe(409);
+    expect(mockStorageRemove).toHaveBeenCalledWith([`${EVT_ID}/${TKT_ID}/race.webp`]);
+
     // Successful submission returns 200 and keeps file
     mockUploadProof.mockResolvedValueOnce({ path: `${EVT_ID}/${TKT_ID}/ok.webp` });
     mockAdminRpc.mockResolvedValueOnce({
@@ -251,11 +266,30 @@ describe("Phase 2C Paid Checkout, Proof Upload, Signed URL & Approve APIs", () =
                 data: {
                   id: TKT_ID,
                   expected_amount_centavos: 25000,
+                  payout_channel_id: CHANNEL_ID,
                   payment_ref_normalized: "GC123456",
                   payment_proof_path: `${EVT_ID}/${TKT_ID}/ok.webp`,
                   payment_proof_uploaded_at: "2026-11-30T10:00:00Z",
                   payment_proof_purged_at: null,
                   status: "PENDING_VERIFICATION",
+                },
+                error: null,
+              }),
+            }),
+          }),
+        };
+      }
+      if (table === "payout_channels") {
+        return {
+          select: () => ({
+            eq: () => ({
+              maybeSingle: vi.fn().mockResolvedValue({
+                data: {
+                  id: CHANNEL_ID,
+                  provider: "GCASH",
+                  label: "Sample CS Council",
+                  account_name: "Sample CS Council",
+                  account_number: "0917 000 0000",
                 },
                 error: null,
               }),
@@ -280,6 +314,13 @@ describe("Phase 2C Paid Checkout, Proof Upload, Signed URL & Approve APIs", () =
     const json = await res.json();
     expect(json.expectedAmountCentavos).toBe(25000);
     expect(json.paymentRefNormalized).toBe("GC123456");
+    expect(json.payoutChannel).toEqual({
+      id: CHANNEL_ID,
+      provider: "GCASH",
+      label: "Sample CS Council",
+      accountName: "Sample CS Council",
+      accountNumber: "0917 000 0000",
+    });
     expect(json.signedUrl).toBe("https://storage.example.local/signed-proof");
     expect(mockStorageCreateSignedUrl).toHaveBeenCalledWith(`${EVT_ID}/${TKT_ID}/ok.webp`, 300);
   });

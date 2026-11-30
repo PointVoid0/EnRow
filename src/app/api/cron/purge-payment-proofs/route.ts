@@ -46,7 +46,7 @@ async function handlePurge(request: Request) {
   }
 
   if (!oldEvents || oldEvents.length === 0) {
-    return NextResponse.json({ purgedCount: 0 });
+    return NextResponse.json({ purgedCount: 0, checkedCount: 0 });
   }
 
   const eventIds = oldEvents.map((e) => e.id);
@@ -63,7 +63,7 @@ async function handlePurge(request: Request) {
   }
 
   if (!candidates || candidates.length === 0) {
-    return NextResponse.json({ purgedCount: 0 });
+    return NextResponse.json({ purgedCount: 0, checkedCount: 0 });
   }
 
   const pathsToDelete = candidates
@@ -97,7 +97,10 @@ async function handlePurge(request: Request) {
     return NextResponse.json({ error: updateErr.message }, { status: 500 });
   }
 
-  return NextResponse.json({ purgedCount: ticketIds.length });
+  return NextResponse.json({
+    purgedCount: ticketIds.length,
+    checkedCount: candidates.length,
+  });
 }
 
 export async function GET(request: Request) {

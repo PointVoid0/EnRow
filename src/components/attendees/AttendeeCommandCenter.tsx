@@ -2,7 +2,7 @@
 
 import { Download, Mail, Receipt, RotateCcw, ShieldX, UserCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
@@ -34,6 +34,13 @@ interface VerifyProofPayload {
   paymentRefNormalized: string | null;
   paymentProofUploadedAt: string | null;
   paymentProofPurgedAt: string | null;
+  payoutChannel?: {
+    id: string;
+    provider: string;
+    label: string;
+    accountName: string;
+    accountNumber: string;
+  } | null;
   signedUrl: string | null;
 }
 
@@ -60,6 +67,7 @@ export function AttendeeCommandCenter({
   const [verifyError, setVerifyError] = useState<string | null>(null);
   const [verifyData, setVerifyData] = useState<VerifyProofPayload | null>(null);
   const [rejectReason, setRejectReason] = useState("");
+  const verifyReqSeq = useRef(0);
 
   const counts = useMemo(() => {
     const issued = attendees.filter((a) => a.status === "ISSUED" || a.status === "CHECKED_IN").length;
@@ -85,6 +93,7 @@ export function AttendeeCommandCenter({
   }, [attendees, search, statusFilter]);
 
   async function openVerifyModal(row: AttendeeRow) {
+    const seq = ++verifyReqSeq.current;
     setVerifyTicket(row);
     setVerifyLoading(true);
     setVerifyError(null);
@@ -93,15 +102,19 @@ export function AttendeeCommandCenter({
     try {
       const res = await fetch(`/api/tickets/${row.id}/payment-proof-url`);
       const json = (await res.json()) as VerifyProofPayload & { error?: string };
+      if (seq !== verifyReqSeq.current) return;
       if (!res.ok) {
         setVerifyError(json.error ?? "Failed to load payment proof.");
         return;
       }
       setVerifyData(json);
     } catch {
+      if (seq !== verifyReqSeq.current) return;
       setVerifyError("Network error while loading payment receipt.");
     } finally {
-      setVerifyLoading(false);
+      if (seq === verifyReqSeq.current) {
+        setVerifyLoading(false);
+      }
     }
   }
 
@@ -150,7 +163,7 @@ export function AttendeeCommandCenter({
           </p>
         </div>
         <div className="rounded-xl border border-border bg-surface p-4">
-          <p className="text-xs font-medium text-muted">Pending approval</p>
+          <p className="text-xs font-medium text-muted">Pending review</p>
           <p className="mt-1 font-mono text-2xl font-bold text-amber-700 tabular-nums">
             {counts.pending}
           </p>
@@ -490,6 +503,20 @@ export function AttendeeCommandCenter({
                     </p>
                   </div>
 
+                  {verifyData?.payoutChannel && (
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+                        Target Payout Channel
+                      </p>
+                      <p className="mt-0.5 text-xs font-semibold text-ink">
+                        {verifyData.payoutChannel.provider} — {verifyData.payoutChannel.label}
+                      </p>
+                      <p className="font-mono text-[11px] text-muted tabular-nums">
+                        {verifyData.payoutChannel.accountName} ({verifyData.payoutChannel.accountNumber})
+                      </p>
+                    </div>
+                  )}
+
                   <div className="text-xs text-muted">
                     <p className="font-semibold text-ink">{verifyTicket.attendeeName}</p>
                     <p>{verifyTicket.tierName}</p>
@@ -536,7 +563,7 @@ export function AttendeeCommandCenter({
               </Button>
               <Button
                 variant="danger"
-                disabled={busyId === verifyTicket.id}
+                disabled={verifyLoading || busyId === verifyTicket.id}
                 onClick={async () => {
                   const ok = await callTicketEndpoint(
                     verifyTicket.id,
@@ -550,7 +577,7 @@ export function AttendeeCommandCenter({
                 Reject &amp; release seat
               </Button>
               <Button
-                disabled={busyId === verifyTicket.id}
+                disabled={verifyLoading || busyId === verifyTicket.id}
                 onClick={async () => {
                   const ok = await callTicketEndpoint(
                     verifyTicket.id,

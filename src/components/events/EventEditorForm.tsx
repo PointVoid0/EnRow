@@ -76,8 +76,8 @@ export function EventEditorForm({
     initialEvent?.requiresApproval ?? false,
   );
   const [maxCapacity, setMaxCapacity] = useState(initialEvent?.maxCapacity ?? "");
-  const [seatHoldMinutes, setSeatHoldMinutes] = useState(
-    initialEvent?.seatHoldMinutes ?? 20,
+  const [seatHoldInput, setSeatHoldInput] = useState(
+    String(initialEvent?.seatHoldMinutes ?? 20),
   );
   const [venueName, setVenueName] = useState(initialEvent?.venueName ?? "");
   const [venueAddress, setVenueAddress] = useState(initialEvent?.venueAddress ?? "");
@@ -93,8 +93,13 @@ export function EventEditorForm({
       initialEvent?.endsAt ?? new Date(Date.now() + 7 * 86_400_000 + 3 * 3_600_000).toISOString(),
     ),
   );
-  const [tiers, setTiers] = useState<EditableTier[]>(
-    initialEvent?.tiers ?? [{ name: "General Admission", description: "", maxCapacity: "" }],
+  const [tiers, setTiers] = useState<Array<EditableTier & { pricePesos: string }>>(() =>
+    (initialEvent?.tiers ?? [{ name: "General Admission", description: "", maxCapacity: "", priceCentavos: 0 }]).map(
+      (t) => ({
+        ...t,
+        pricePesos: ((t.priceCentavos ?? 0) / 100).toString(),
+      }),
+    ),
   );
 
   const [saving, setSaving] = useState(false);
@@ -138,7 +143,7 @@ export function EventEditorForm({
         bannerUrl: bannerUrl || null,
         requiresApproval,
         maxCapacity: maxCapacity.trim() ? Number(maxCapacity) : null,
-        seatHoldMinutes,
+        seatHoldMinutes: seatHoldInput.trim() ? Number(seatHoldInput) : 20,
         venueName,
         venueAddress,
         venueLat,
@@ -146,13 +151,20 @@ export function EventEditorForm({
         timezone: "Asia/Manila",
         startsAt: new Date(startsAt).toISOString(),
         endsAt: new Date(endsAt).toISOString(),
-        tiers: tiers.map((t) => ({
-          ...(t.id ? { id: t.id } : {}),
-          name: t.name,
-          description: t.description,
-          maxCapacity: t.maxCapacity.trim() ? Number(t.maxCapacity) : null,
-          priceCentavos: t.priceCentavos ?? 0,
-        })),
+        tiers: tiers.map((t) => {
+          const parsedPesos = Number(t.pricePesos);
+          const centavos =
+            t.pricePesos.trim().length > 0 && Number.isFinite(parsedPesos)
+              ? Math.max(0, Math.round(parsedPesos * 100))
+              : 0;
+          return {
+            ...(t.id ? { id: t.id } : {}),
+            name: t.name,
+            description: t.description,
+            maxCapacity: t.maxCapacity.trim() ? Number(t.maxCapacity) : null,
+            priceCentavos: centavos,
+          };
+        }),
       };
 
       const res = await fetch(
@@ -192,6 +204,7 @@ export function EventEditorForm({
               description: t.description ?? "",
               maxCapacity: t.max_capacity === null ? "" : String(t.max_capacity),
               priceCentavos: t.price_centavos ?? 0,
+              pricePesos: ((t.price_centavos ?? 0) / 100).toString(),
             })),
           );
         }
@@ -456,13 +469,8 @@ export function EventEditorForm({
               type="number"
               min={15}
               max={30}
-              value={seatHoldMinutes}
-              onChange={(e) => {
-                const n = Number(e.target.value);
-                if (Number.isFinite(n)) {
-                  setSeatHoldMinutes(n);
-                }
-              }}
+              value={seatHoldInput}
+              onChange={(e) => setSeatHoldInput(e.target.value)}
               className="mt-1.5 w-full rounded-lg border border-border bg-surface px-3 py-2 font-mono text-sm text-ink outline-none focus:border-accent"
             />
           </div>
@@ -549,7 +557,7 @@ export function EventEditorForm({
               onClick={() =>
                 setTiers((prev) => [
                   ...prev,
-                  { name: "", description: "", maxCapacity: "", priceCentavos: 0 },
+                  { name: "", description: "", maxCapacity: "", priceCentavos: 0, pricePesos: "0" },
                 ])
               }
             >
@@ -607,15 +615,12 @@ export function EventEditorForm({
                   type="number"
                   min={0}
                   step="0.01"
-                  value={((tier.priceCentavos ?? 0) / 100).toString()}
+                  value={tier.pricePesos}
                   onChange={(e) => {
-                    const raw = Number(e.target.value);
-                    const centavos = Number.isFinite(raw)
-                      ? Math.max(0, Math.round(raw * 100))
-                      : 0;
+                    const nextVal = e.target.value;
                     setTiers((prev) =>
                       prev.map((item, i) =>
-                        i === idx ? { ...item, priceCentavos: centavos } : item,
+                        i === idx ? { ...item, pricePesos: nextVal } : item,
                       ),
                     );
                   }}

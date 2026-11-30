@@ -13,7 +13,9 @@ interface SubmitProofRpcResult {
   outcome:
     | "SUBMITTED"
     | "NOT_FOUND"
+    | "TICKET_NOT_FOUND"
     | "INVALID_STATE"
+    | "INVALID_STATUS"
     | "EVENT_CLOSED"
     | "HOLD_EXPIRED"
     | "INVALID_PAYOUT_CHANNEL"
@@ -159,7 +161,11 @@ export async function POST(request: Request) {
         { status: 409 },
       );
     }
-    if (outcome === "INVALID_STATE" || outcome === "EVENT_CLOSED") {
+    if (
+      outcome === "INVALID_STATE" ||
+      outcome === "INVALID_STATUS" ||
+      outcome === "EVENT_CLOSED"
+    ) {
       return NextResponse.json(
         { error: "This ticket can no longer accept payment proof submissions." },
         { status: 409 },
@@ -176,7 +182,7 @@ export async function POST(request: Request) {
         { status: 400 },
       );
     }
-    if (outcome === "NOT_FOUND") {
+    if (outcome === "NOT_FOUND" || outcome === "TICKET_NOT_FOUND") {
       return NextResponse.json({ error: "Ticket not found" }, { status: 404 });
     }
 

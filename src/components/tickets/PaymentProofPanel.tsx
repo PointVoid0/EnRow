@@ -228,7 +228,10 @@ export function PaymentProofPanel({
             <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-800">
               Time left to submit proof
             </p>
-            <p className="font-mono text-lg font-bold text-amber-950 tabular-nums">
+            <p
+              suppressHydrationWarning
+              className="font-mono text-lg font-bold text-amber-950 tabular-nums"
+            >
               {formatCountdown(remainingMs)}
             </p>
           </div>
@@ -247,47 +250,42 @@ export function PaymentProofPanel({
               {payoutChannels.map((ch) => {
                 const selected = activeChannel?.id === ch.id;
                 return (
-                  <button
+                  <div
                     key={ch.id}
-                    type="button"
-                    onClick={() => setSelectedChannelId(ch.id)}
-                    className={`rounded-xl border p-3 text-left transition ${
+                    className={`rounded-xl border p-3 transition ${
                       selected
                         ? "border-accent bg-blue-50/60 ring-2 ring-blue-500/20"
                         : "border-border bg-surface hover:bg-subtle"
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold uppercase tracking-wide text-accent">
-                        {ch.provider}
-                      </span>
-                      <span className="text-xs font-medium text-muted">{ch.label}</span>
-                    </div>
-                    <p className="mt-1 text-sm font-semibold text-ink">{ch.accountName}</p>
+                    <button
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => setSelectedChannelId(ch.id)}
+                      className="w-full text-left"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold uppercase tracking-wide text-accent">
+                          {ch.provider}
+                        </span>
+                        <span className="text-xs font-medium text-muted">{ch.label}</span>
+                      </div>
+                      <p className="mt-1 text-sm font-semibold text-ink">{ch.accountName}</p>
+                    </button>
                     <div className="mt-1 flex items-center justify-between gap-2">
                       <span className="font-mono text-xs font-semibold text-ink tabular-nums">
                         {ch.accountNumber}
                       </span>
-                      <span
-                        role="button"
-                        tabIndex={0}
-                        onClick={(ev) => {
-                          ev.stopPropagation();
-                          void handleCopyAccount(ch);
-                        }}
-                        onKeyDown={(ev) => {
-                          if (ev.key === "Enter" || ev.key === " ") {
-                            ev.stopPropagation();
-                            void handleCopyAccount(ch);
-                          }
-                        }}
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyAccount(ch)}
                         className="inline-flex items-center gap-1 rounded border border-border bg-surface px-2 py-0.5 text-[11px] font-medium text-ink hover:bg-subtle"
                       >
                         <Copy className="h-3 w-3" />
                         {copiedId === ch.id ? "Copied" : "Copy"}
-                      </span>
+                      </button>
                     </div>
-                  </button>
+                  </div>
                 );
               })}
             </div>

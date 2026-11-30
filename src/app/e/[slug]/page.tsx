@@ -87,20 +87,9 @@ export default async function PublicEventPage({
       : (existingTicket.ticket_tiers as { name?: string } | null)?.name
     : null;
 
-  const [{ data: availabilityRaw }, { data: tierPriceRows }] = await Promise.all([
-    supabase.rpc("get_event_availability", {
-      p_event_id: eventRow.id,
-    }),
-    supabase
-      .from("ticket_tiers")
-      .select("id, price_centavos")
-      .eq("event_id", eventRow.id)
-      .eq("is_active", true),
-  ]);
-
-  const priceByTierId = new Map(
-    (tierPriceRows ?? []).map((row) => [row.id, row.price_centavos ?? 0]),
-  );
+  const { data: availabilityRaw } = await supabase.rpc("get_event_availability", {
+    p_event_id: eventRow.id,
+  });
 
   const availability = availabilityRaw as {
     remaining_seats: number | null;
@@ -110,7 +99,7 @@ export default async function PublicEventPage({
 
   const tiers = (availability?.tiers ?? []).map((t) => ({
     ...t,
-    price_centavos: priceByTierId.get(t.tier_id) ?? t.price_centavos ?? 0,
+    price_centavos: t.price_centavos ?? 0,
   }));
   const allTiersFull =
     tiers.length > 0 &&

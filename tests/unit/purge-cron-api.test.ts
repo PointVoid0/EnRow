@@ -108,6 +108,7 @@ describe("Payment Proof Retention Purge Cron API", () => {
     expect(res.status).toBe(200);
     const json = await res.json();
     expect(json.purgedCount).toBe(1);
+    expect(json.checkedCount).toBe(1);
     expect(mockStorageRemove).toHaveBeenCalledWith(["evt/tkt/proof.webp"]);
     expect(updateInMock).toHaveBeenCalledWith("id", ["44444444-4444-4444-8444-444444444441"]);
   });

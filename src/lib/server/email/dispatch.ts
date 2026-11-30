@@ -301,7 +301,7 @@ export async function dispatchBulkEventNotice(
     .from("tickets")
     .select("id, attendee_name, attendee_email")
     .eq("event_id", eventId)
-    .in("status", ["ISSUED", "PENDING_APPROVAL"]);
+    .in("status", ["ISSUED", "PENDING_APPROVAL", "PENDING_PAYMENT", "PENDING_VERIFICATION"]);
 
   if (!attendees || attendees.length === 0) {
     return;
