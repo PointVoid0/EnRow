@@ -181,7 +181,7 @@ describe("Phase 2A Ticket Wallet & Directory Search UI", () => {
     fireEvent.click(screen.getByRole("button", { name: /^search$/i }));
 
     await waitFor(() => {
-      expect(screen.getByText(/no matching public events or organizers/i)).toBeInTheDocument();
+      expect(screen.getByText(/no matching public events or profiles/i)).toBeInTheDocument();
     });
   });
 });

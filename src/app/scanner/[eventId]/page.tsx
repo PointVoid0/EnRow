@@ -41,7 +41,7 @@ export default async function ScannerEventPage({
               href="/dashboard"
               className="enrow-pressable rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover"
             >
-              Organizer dashboard
+              Dashboard
             </Link>
             <Link
               href="/"
@@ -79,6 +79,13 @@ export default async function ScannerEventPage({
       .in("status", ["ISSUED", "CHECKED_IN"]),
   ]);
 
+  const backHref =
+    auth.role === "HOST"
+      ? `/dashboard/events/${eventRow.id}`
+      : auth.role === "SCANNER"
+        ? "/dashboard"
+        : "/";
+
   return (
     <GateScannerClient
       eventId={eventRow.id}
@@ -86,6 +93,7 @@ export default async function ScannerEventPage({
       initialCheckedIn={checkedInCount ?? 0}
       totalIssued={totalValidCount ?? 0}
       actorLabel={auth.actorLabel}
+      backHref={backHref}
     />
   );
 }

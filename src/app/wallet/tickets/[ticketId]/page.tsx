@@ -23,7 +23,7 @@ function getNonQrBanner(ticket: WalletTicketItem): {
   if (ticket.event.status === "CANCELLED") {
     return {
       title: "Event cancelled",
-      description: "This event was cancelled by the organizer, so entry passes are disabled.",
+      description: "This event was cancelled by the event host, so entry passes are disabled.",
       tone: "red",
     };
   }
@@ -47,14 +47,14 @@ function getNonQrBanner(ticket: WalletTicketItem): {
       return {
         title: "Pending verification",
         description:
-          "Your payment proof is in the organizer's review queue. Your signed QR pass will appear once approved.",
+          "Your payment proof is in the host's review queue. Your signed QR pass will appear once approved.",
         tone: "amber",
       };
     case "PENDING_APPROVAL":
       return {
         title: "Pending approval",
         description:
-          "Your registration is awaiting organizer approval. Your signed QR pass will unlock once approved.",
+          "Your registration is awaiting host approval. Your signed QR pass will unlock once approved.",
         tone: "amber",
       };
     case "CHECKED_IN":
@@ -68,14 +68,14 @@ function getNonQrBanner(ticket: WalletTicketItem): {
     case "REVOKED":
       return {
         title: "Ticket revoked",
-        description: ticket.revocationReason || "This ticket was revoked by the organizer.",
+        description: ticket.revocationReason || "This ticket was revoked by the event host.",
         tone: "red",
       };
     case "REJECTED":
       return {
         title: "Registration rejected",
         description:
-          ticket.rejectionReason || "This registration could not be approved by the organizer.",
+          ticket.rejectionReason || "This registration could not be approved by the event host.",
         tone: "red",
       };
     case "EXPIRED":

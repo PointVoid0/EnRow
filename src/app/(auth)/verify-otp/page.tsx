@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 
 function VerifyOtpForm() {
   const router = useRouter();
@@ -14,6 +15,34 @@ function VerifyOtpForm() {
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
   const [verifiedLinkedTickets, setVerifiedLinkedTickets] = useState<number | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    async function redirectIfSignedIn() {
+      if (verifiedLinkedTickets !== null) return;
+      try {
+        const supabase = createBrowserSupabaseClient();
+        const { data } = await supabase.auth.getUser();
+        if (active && data.user && verifiedLinkedTickets === null) {
+          router.replace("/dashboard");
+        }
+      } catch {
+        // Ignore when browser auth client is unconfigured
+      }
+    }
+
+    void redirectIfSignedIn();
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        void redirectIfSignedIn();
+      }
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => {
+      active = false;
+      window.removeEventListener("pageshow", onPageShow);
+    };
+  }, [router, verifiedLinkedTickets]);
 
   async function handleVerify(e: React.FormEvent) {
     e.preventDefault();
@@ -40,7 +69,6 @@ function VerifyOtpForm() {
       }
 
       setVerifiedLinkedTickets(typeof payload.linkedTickets === "number" ? payload.linkedTickets : 0);
-      router.refresh();
     } catch {
       setError("Network error while verifying code. Please try again.");
     } finally {
@@ -115,18 +143,26 @@ function VerifyOtpForm() {
             </p>
           </div>
           <div className="flex flex-col gap-2">
-            <Link
-              href="/wallet"
+            <button
+              type="button"
+              onClick={() => {
+                router.replace("/wallet");
+                router.refresh();
+              }}
               className="enrow-pressable inline-flex w-full items-center justify-center rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover"
             >
               Open Ticket Wallet
-            </Link>
-            <Link
-              href="/settings/profile"
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                router.replace("/settings/profile");
+                router.refresh();
+              }}
               className="enrow-pressable inline-flex w-full items-center justify-center rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-ink hover:bg-subtle"
             >
               Finish profile settings
-            </Link>
+            </button>
           </div>
         </div>
       ) : (

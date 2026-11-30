@@ -3,6 +3,7 @@
 import { Html5Qrcode } from "html5-qrcode";
 import {
   AlertTriangle,
+  ArrowLeft,
   Camera,
   CameraOff,
   CheckCircle2,
@@ -10,6 +11,7 @@ import {
   X,
   XOctagon,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { playScannerTone, type ScannerState } from "@/components/scanner/AudioFeedback";
 import { formatSingleTimestamp } from "@/lib/domain/formatters";
@@ -64,6 +66,7 @@ export function GateScannerClient({
   initialCheckedIn,
   totalIssued,
   actorLabel,
+  backHref = "/dashboard",
   testOnlySimulateQr,
 }: {
   eventId: string;
@@ -71,8 +74,10 @@ export function GateScannerClient({
   initialCheckedIn: number;
   totalIssued: number;
   actorLabel: string;
+  backHref?: string;
   testOnlySimulateQr?: (trigger: (payload: string) => void) => ReactNode;
 }) {
+  const router = useRouter();
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraStarting, setCameraStarting] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
@@ -232,13 +237,29 @@ export function GateScannerClient({
     }
   }
 
+  async function handleBack() {
+    await stopCamera();
+    router.push(backHref);
+  }
+
   return (
     <div className="min-h-screen bg-gate-bg text-slate-100">
       <header className="sticky top-0 z-20 border-b border-gate-border bg-gate-surface/95 px-4 py-3 backdrop-blur">
-        <div className="mx-auto flex max-w-md items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="truncate text-sm font-bold text-white">{eventTitle}</h1>
-            <p className="truncate text-xs text-slate-400">Scanner: {actorLabel}</p>
+        <div className="mx-auto flex max-w-md items-center justify-between gap-2.5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <button
+              type="button"
+              onClick={handleBack}
+              aria-label="Back"
+              className="enrow-pressable inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border border-gate-border bg-gate-bg px-3 py-2 text-xs font-semibold text-slate-100 hover:bg-slate-800"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              <span>Back</span>
+            </button>
+            <div className="min-w-0">
+              <h1 className="truncate text-sm font-bold text-white">{eventTitle}</h1>
+              <p className="truncate text-xs text-slate-400">Scanner: {actorLabel}</p>
+            </div>
           </div>
           <div className="shrink-0 rounded-lg border border-gate-border bg-gate-bg px-3 py-1.5 font-mono text-xs font-bold text-emerald-400 tabular-nums">
             {checkedInCount} / {totalIssued}

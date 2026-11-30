@@ -25,10 +25,13 @@ export default async function ProfileSettingsPage() {
     <div className="min-h-screen bg-canvas text-ink">
       <header className="border-b border-border bg-surface">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-4">
-          <Link href="/" className="text-lg font-bold tracking-tight text-accent">
+          <Link href="/dashboard" className="text-lg font-bold tracking-tight text-accent">
             EnRow
           </Link>
           <nav className="flex items-center gap-3 text-sm font-medium">
+            <Link href="/events" className="text-ink hover:text-accent">
+              Events
+            </Link>
             <Link href="/wallet" className="text-ink hover:text-accent">
               Ticket Wallet
             </Link>
@@ -45,7 +48,7 @@ export default async function ProfileSettingsPage() {
       <main className="mx-auto max-w-2xl px-4 py-8">
         <h1 className="text-2xl font-bold tracking-tight text-ink">Profile &amp; Privacy</h1>
         <p className="mt-1 text-sm text-muted">
-          Manage your `@username`, avatar, and RA 10173 public visibility defaults.
+          Manage your @username, avatar, and RA 10173 public visibility defaults.
         </p>
 
         <div className="mt-6">

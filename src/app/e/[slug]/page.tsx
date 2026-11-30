@@ -1,4 +1,4 @@
-import { Calendar, MapPin, Users } from "lucide-react";
+import { Calendar, CheckCircle2, Clock, MapPin, Users } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GuestCheckoutForm, type PublicTierOption } from "@/components/events/GuestCheckoutForm";
@@ -29,6 +29,34 @@ export default async function PublicEventPage({
   if (!eventRow) {
     notFound();
   }
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const { data: existingTicket } = user
+    ? await supabase
+        .from("tickets")
+        .select("id, ticket_code, status, ticket_tiers ( name )")
+        .eq("event_id", eventRow.id)
+        .eq("user_id", user.id)
+        .in("status", [
+          "ISSUED",
+          "CHECKED_IN",
+          "PENDING_PAYMENT",
+          "PENDING_VERIFICATION",
+          "PENDING_APPROVAL",
+        ])
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle()
+    : { data: null };
+
+  const existingTierName = existingTicket
+    ? Array.isArray(existingTicket.ticket_tiers)
+      ? existingTicket.ticket_tiers[0]?.name
+      : (existingTicket.ticket_tiers as { name?: string } | null)?.name
+    : null;
 
   const { data: availabilityRaw } = await supabase.rpc("get_event_availability", {
     p_event_id: eventRow.id,
@@ -62,10 +90,20 @@ export default async function PublicEventPage({
   return (
     <div className="min-h-screen bg-canvas text-ink">
       <header className="border-b border-border bg-surface">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3.5 sm:px-6">
-          <Link href="/" className="text-sm font-bold text-accent">
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+          <Link href={user ? "/dashboard" : "/"} className="text-sm font-bold text-accent">
             EnRow — Verified Event Ticketing &amp; Fast Check-In
           </Link>
+          <nav className="flex items-center gap-3 text-sm font-medium">
+            <Link href="/events" className="text-ink hover:text-accent">
+              Events
+            </Link>
+            {user && (
+              <Link href="/wallet" className="text-ink hover:text-accent">
+                Ticket Wallet
+              </Link>
+            )}
+          </nav>
         </div>
       </header>
 
@@ -160,30 +198,90 @@ export default async function PublicEventPage({
           </section>
 
           <section className="space-y-4">
-            <div className="rounded-2xl border border-border bg-surface p-6 shadow-sm">
-              <h2 className="text-lg font-bold text-ink">Register as guest</h2>
-              <p className="mt-1 text-xs text-muted">
-                No account required. Your ticket confirmation will be emailed directly.
-              </p>
-
-              <div className="mt-5">
-                {canRegister ? (
-                  <GuestCheckoutForm
-                    eventId={eventRow.id}
-                    tiers={tiers}
-                    requiresApproval={eventRow.requires_approval}
-                  />
-                ) : (
-                  <div className="rounded-xl border border-border bg-subtle p-5 text-sm text-muted">
-                    {eventRow.status === "CANCELLED"
-                      ? "This event has been cancelled."
-                      : isSoldOut
-                        ? "All available seats are currently reserved or sold out."
-                        : "Registration is currently closed for this event."}
+            {existingTicket ? (
+              <div className="rounded-2xl border border-border bg-surface p-6 shadow-sm">
+                <div className="flex items-start gap-3">
+                  {existingTicket.status === "ISSUED" ||
+                  existingTicket.status === "CHECKED_IN" ? (
+                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
+                  ) : (
+                    <Clock className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h2 className="text-lg font-bold text-ink">
+                        {existingTicket.status === "CHECKED_IN"
+                          ? "You're checked in for this event"
+                          : existingTicket.status === "ISSUED"
+                            ? "You're registered for this event"
+                            : existingTicket.status === "PENDING_PAYMENT"
+                              ? "You have a pending ticket hold"
+                              : "Your registration is under review"}
+                      </h2>
+                      <Badge
+                        tone={
+                          existingTicket.status === "ISSUED"
+                            ? "green"
+                            : existingTicket.status === "CHECKED_IN"
+                              ? "blue"
+                              : "amber"
+                        }
+                      >
+                        {existingTicket.status.replace(/_/g, " ")}
+                      </Badge>
+                    </div>
+                    <p className="mt-1 text-sm text-muted">
+                      {existingTierName
+                        ? `Tier: ${existingTierName}`
+                        : "Your ticket is saved in your Home Ticket Wallet."}
+                    </p>
+                    <p className="mt-3 inline-block rounded-lg bg-subtle px-3 py-1.5 font-mono text-xs font-semibold text-ink tabular-nums">
+                      {existingTicket.ticket_code}
+                    </p>
                   </div>
-                )}
+                </div>
+
+                <div className="mt-5 flex flex-wrap items-center gap-3">
+                  <Link
+                    href={`/wallet/tickets/${existingTicket.id}`}
+                    className="enrow-pressable rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover"
+                  >
+                    View your pass
+                  </Link>
+                  <Link
+                    href="/wallet"
+                    className="enrow-pressable rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-ink hover:bg-subtle"
+                  >
+                    Open Ticket Wallet
+                  </Link>
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="rounded-2xl border border-border bg-surface p-6 shadow-sm">
+                <h2 className="text-lg font-bold text-ink">Register as guest</h2>
+                <p className="mt-1 text-xs text-muted">
+                  No account required. Your ticket confirmation will be emailed directly.
+                </p>
+
+                <div className="mt-5">
+                  {canRegister ? (
+                    <GuestCheckoutForm
+                      eventId={eventRow.id}
+                      tiers={tiers}
+                      requiresApproval={eventRow.requires_approval}
+                    />
+                  ) : (
+                    <div className="rounded-xl border border-border bg-subtle p-5 text-sm text-muted">
+                      {eventRow.status === "CANCELLED"
+                        ? "This event has been cancelled."
+                        : isSoldOut
+                          ? "All available seats are currently reserved or sold out."
+                          : "Registration is currently closed for this event."}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
 
             {(eventRow.status === "PUBLISHED" ||
               eventRow.status === "REGISTRATION_CLOSED") && (

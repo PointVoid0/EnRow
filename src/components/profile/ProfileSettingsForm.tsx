@@ -219,7 +219,7 @@ export function ProfileSettingsForm({
         <p className="text-sm font-medium text-ink">Account email</p>
         <p className="mt-1 text-sm text-muted">{initialProfile.email}</p>
         <p className="mt-0.5 text-xs text-muted">
-          Your email address is never shown on public `/u/@username` pages or in search results.
+          Your email address is never shown on public /u/@username pages or in search results.
         </p>
       </div>
 
@@ -254,9 +254,9 @@ export function ProfileSettingsForm({
             className="mt-0.5 h-4 w-4 rounded border-border text-accent focus:ring-accent"
           />
           <span>
-            <span className="font-medium">Show organizer groups joined</span>
+            <span className="font-medium">Show groups joined</span>
             <span className="block text-xs text-muted">
-              Displays public organizer teams you belong to once Organizer Groups roll out.
+              Displays public groups you belong to once Organizer Groups roll out.
             </span>
           </span>
         </label>

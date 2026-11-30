@@ -22,21 +22,21 @@ export default async function WalletPage() {
     <div className="min-h-screen bg-canvas text-ink">
       <header className="border-b border-border bg-surface">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4">
-          <Link href="/" className="text-lg font-bold tracking-tight text-accent">
+          <Link href="/dashboard" className="text-lg font-bold tracking-tight text-accent">
             EnRow
           </Link>
           <nav className="flex flex-wrap items-center gap-3 text-sm font-medium">
+            <Link href="/events" className="text-ink hover:text-accent">
+              Events
+            </Link>
             <Link href="/search" className="text-ink hover:text-accent">
               Search
-            </Link>
-            <Link href="/settings/profile" className="text-ink hover:text-accent">
-              Profile
             </Link>
             <Link
               href="/dashboard"
               className="enrow-pressable rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-subtle"
             >
-              Organizer Dashboard
+              Dashboard
             </Link>
           </nav>
         </div>

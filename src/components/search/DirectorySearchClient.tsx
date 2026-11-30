@@ -103,7 +103,7 @@ export function DirectorySearchClient({
       <form onSubmit={handleSubmit} className="flex flex-col gap-3 sm:flex-row">
         <input
           type="search"
-          aria-label="Search events or organizers"
+          aria-label="Search events or profiles"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search public events, venues, or @username..."
@@ -125,11 +125,11 @@ export function DirectorySearchClient({
 
       {submittedQuery.trim().length < 2 ? (
         <div className="rounded-xl border border-dashed border-border bg-surface p-8 text-center text-sm text-muted">
-          Type at least 2 characters to search public events and organizer profiles.
+          Type at least 2 characters to search public events and user profiles.
         </div>
       ) : !hasMatches && !loading ? (
         <div className="rounded-xl border border-dashed border-border bg-surface p-8 text-center text-sm text-muted">
-          No matching public events or organizers found for &ldquo;{submittedQuery}&rdquo;.
+          No matching public events or profiles found for &ldquo;{submittedQuery}&rdquo;.
         </div>
       ) : (
         <div className="space-y-8">
@@ -166,11 +166,11 @@ export function DirectorySearchClient({
 
           <section className="space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-ink">Organizers</h2>
+              <h2 className="text-lg font-bold text-ink">Profiles</h2>
               <Badge tone="neutral">{results.organizers.length}</Badge>
             </div>
             {results.organizers.length === 0 ? (
-              <p className="text-sm text-muted">No matching organizers.</p>
+              <p className="text-sm text-muted">No matching profiles.</p>
             ) : (
               <div className="grid gap-3 sm:grid-cols-2">
                 {results.organizers.map((org) => (
@@ -195,7 +195,7 @@ export function DirectorySearchClient({
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-lg font-bold text-ink">Organizer Groups</h2>
+            <h2 className="text-lg font-bold text-ink">Groups</h2>
             <p className="rounded-xl border border-dashed border-border bg-surface p-4 text-xs text-muted">
               Public Organizer Groups search becomes active once Organizer Groups launch in PR 2B.
             </p>

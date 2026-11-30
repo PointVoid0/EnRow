@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -13,6 +14,32 @@ export default function SignupPage() {
   const [inviteCode, setInviteCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    async function redirectIfSignedIn() {
+      try {
+        const supabase = createBrowserSupabaseClient();
+        const { data } = await supabase.auth.getUser();
+        if (active && data.user) {
+          router.replace("/dashboard");
+        }
+      } catch {
+        // Ignore when browser auth client is unconfigured
+      }
+    }
+    void redirectIfSignedIn();
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        void redirectIfSignedIn();
+      }
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => {
+      active = false;
+      window.removeEventListener("pageshow", onPageShow);
+    };
+  }, [router]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -46,7 +73,7 @@ export default function SignupPage() {
         return;
       }
 
-      router.push(`/verify-otp?email=${encodeURIComponent(normalizedEmail)}`);
+      router.replace(`/verify-otp?email=${encodeURIComponent(normalizedEmail)}`);
     } catch {
       setError("Network error while creating your account. Please try again.");
     } finally {

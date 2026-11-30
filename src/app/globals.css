@@ -93,11 +93,23 @@ body {
   }
 }
 
+.enrow-drawer-right {
+  transition: transform 260ms var(--ease-drawer), opacity 200ms var(--ease-out);
+}
+
+@starting-style {
+  .enrow-drawer-right {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .enrow-pressable,
   .enrow-hover-lift,
   .enrow-modal-panel,
-  .enrow-drawer-panel {
+  .enrow-drawer-panel,
+  .enrow-drawer-right {
     transition-duration: 0.01ms !important;
     transform: none !important;
   }

@@ -17,18 +17,31 @@ export default async function DashboardLayout({
     redirect("/login");
   }
 
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("username, full_name")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  const accountLabel = profile?.username
+    ? `@${profile.username}`
+    : profile?.full_name?.trim() || user.email;
+
   return (
     <div className="min-h-screen bg-canvas text-ink">
       <header className="border-b border-border bg-surface">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
-          <div className="flex items-center gap-6">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+          <div className="flex flex-wrap items-center gap-4 sm:gap-6">
             <Link href="/dashboard" className="flex items-center gap-2 font-bold text-ink">
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent text-white">
                 <QrCode className="h-4 w-4" />
               </span>
-              EnRow Organizer
+              EnRow
             </Link>
             <nav className="flex flex-wrap items-center gap-3 text-xs font-medium sm:gap-4 sm:text-sm">
+              <Link href="/events" className="text-muted hover:text-ink">
+                Events
+              </Link>
               <Link href="/wallet" className="text-muted hover:text-ink">
                 Ticket Wallet
               </Link>
@@ -42,7 +55,7 @@ export default async function DashboardLayout({
           </div>
 
           <div className="flex items-center gap-4">
-            <span className="hidden text-xs text-muted sm:inline">{user.email}</span>
+            <span className="hidden font-mono text-xs text-muted sm:inline">{accountLabel}</span>
             <form action="/auth/signout" method="post">
               <button
                 type="submit"

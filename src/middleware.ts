@@ -1,6 +1,14 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+const AUTH_ONLY_PATHS = ["/login", "/signup", "/verify-otp", "/forgot-password"];
+
+function isAuthOnlyPath(pathname: string): boolean {
+  return AUTH_ONLY_PATHS.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}
+
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
     request,
@@ -28,7 +36,22 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (isAuthOnlyPath(request.nextUrl.pathname)) {
+    if (user) {
+      const redirectResponse = NextResponse.redirect(new URL("/dashboard", request.url));
+      supabaseResponse.cookies.getAll().forEach((cookie) => {
+        redirectResponse.cookies.set(cookie);
+      });
+      redirectResponse.headers.set("Cache-Control", "no-store, must-revalidate");
+      return redirectResponse;
+    }
+    supabaseResponse.headers.set("Cache-Control", "no-store, must-revalidate");
+  }
+
   return supabaseResponse;
 }
 

@@ -98,7 +98,7 @@ export function GuestCheckoutForm({
     <form onSubmit={handleSubmit} className="space-y-4">
       {requiresApproval && (
         <div className="rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs font-medium text-blue-900">
-          Host approval required: your seat is held while the organizer reviews your registration.
+          Host approval required: your seat is held while the event host reviews your registration.
         </div>
       )}
 

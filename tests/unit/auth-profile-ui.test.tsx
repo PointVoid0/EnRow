@@ -2,12 +2,21 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockPush = vi.fn();
+const mockReplace = vi.fn();
 const mockRefresh = vi.fn();
 let mockSearchParams = new URLSearchParams("email=maria@example.com");
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: mockPush, refresh: mockRefresh }),
+  useRouter: () => ({ push: mockPush, replace: mockReplace, refresh: mockRefresh }),
   useSearchParams: () => mockSearchParams,
+}));
+
+vi.mock("@/lib/supabase/client", () => ({
+  createBrowserSupabaseClient: () => ({
+    auth: {
+      getUser: vi.fn().mockResolvedValue({ data: { user: null } }),
+    },
+  }),
 }));
 
 import SignupPage from "@/app/(auth)/signup/page";
@@ -18,6 +27,7 @@ describe("Phase 2A OTP Auth UI & Profile Settings Form", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     mockPush.mockReset();
+    mockReplace.mockReset();
     mockRefresh.mockReset();
     mockSearchParams = new URLSearchParams("email=maria@example.com");
   });
@@ -55,7 +65,7 @@ describe("Phase 2A OTP Auth UI & Profile Settings Form", () => {
         "/api/auth/signup",
         expect.objectContaining({ method: "POST" }),
       );
-      expect(mockPush).toHaveBeenCalledWith("/verify-otp?email=maria%40example.com");
+      expect(mockReplace).toHaveBeenCalledWith("/verify-otp?email=maria%40example.com");
     });
   });
 

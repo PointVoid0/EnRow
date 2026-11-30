@@ -49,9 +49,13 @@ export default async function PublicProfilePage({
   }
 
   const supabase = await createServerSupabaseClient();
-  const { data, error } = await supabase.rpc("get_public_profile", {
-    p_username: parsed.data,
-  });
+  const [{ data: authData }, { data, error }] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.rpc("get_public_profile", {
+      p_username: parsed.data,
+    }),
+  ]);
+  const currentUser = authData.user;
 
   if (error || !data || typeof data !== "object" || Array.isArray(data)) {
     notFound();
@@ -72,16 +76,24 @@ export default async function PublicProfilePage({
     <div className="min-h-screen bg-canvas text-ink">
       <header className="border-b border-border bg-surface">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-4">
-          <Link href="/" className="text-lg font-bold tracking-tight text-accent">
+          <Link
+            href={currentUser ? "/dashboard" : "/"}
+            className="text-lg font-bold tracking-tight text-accent"
+          >
             EnRow
           </Link>
           <div className="flex items-center gap-3 text-sm font-medium">
+            <Link href="/events" className="text-ink hover:text-accent">
+              Events
+            </Link>
             <Link href="/search" className="text-ink hover:text-accent">
               Search
             </Link>
-            <Link href="/wallet" className="text-ink hover:text-accent">
-              Ticket Wallet
-            </Link>
+            {currentUser && (
+              <Link href="/wallet" className="text-ink hover:text-accent">
+                Ticket Wallet
+              </Link>
+            )}
           </div>
         </div>
       </header>
@@ -173,7 +185,7 @@ export default async function PublicProfilePage({
           <section className="space-y-4">
             <h2 className="text-lg font-bold text-ink">Groups Joined</h2>
             <div className="rounded-xl border border-dashed border-border bg-surface p-6 text-sm text-muted">
-              No public organizer groups joined yet.
+              No public groups joined yet.
             </div>
           </section>
         )}
